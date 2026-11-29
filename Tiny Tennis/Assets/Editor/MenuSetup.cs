@@ -31,6 +31,22 @@ public static class MenuSetup
     private static readonly Vector2 SmallButtonSize = new Vector2(200f, 42f);
     private const int ButtonFont = 20;
 
+    /// <summary>Во сколько раз растягиваем пиксельный спрайт кнопки.</summary>
+    private const int SpriteScale = 2;
+
+    private const string BackgroundPath = "Assets/Sprites/ui/menu_bg.png";
+    private const string ButtonFolder = "Assets/Sprites/ui/buttons";
+
+    /// <summary>Текст меню: тёмный, потому что фон теперь серый.</summary>
+    private static readonly Color MenuTextColor = new Color(0.10f, 0.11f, 0.14f, 1f);
+
+    /// <summary>HUD в матче: светлый фон → тёмный текст и светлая тень.</summary>
+    private static readonly Color HudTextColor = new Color(0.12f, 0.13f, 0.16f, 1f);
+    private static readonly Color HudShadowColor = new Color(1f, 1f, 1f, 0.55f);
+
+    /// <summary>Фон игровой сцены: светло-серый, чтобы не мешал.</summary>
+    private static readonly Color GameBackgroundColor = new Color(0.80f, 0.81f, 0.83f, 1f);
+
     private static StringBuilder report;
 
     [MenuItem("Tools/Tiny Tennis/Build Menu UI")]
@@ -105,6 +121,12 @@ public static class MenuSetup
         Text textProto = FindFirstText(canvasObject);
         if (textProto == null) throw new Exception("Не найден ни один Text для эталона шрифта");
 
+        // ---- 1.5 спрайты кнопок (нарезаны из атласов в отдельные файлы)
+        ConfigureButtonSprites();
+        ConfigureBackgroundImporter();
+        Sprite backdropSprite = AssetDatabase.LoadAssetAtPath<Sprite>(BackgroundPath);
+        if (backdropSprite == null) Log("[WARN] не найден фон " + BackgroundPath);
+
         // ---- 2. сохраняем SettingsPanel, чистим остальное
         GameObject settingsPanel = FindPanel(canvasObject, "SettingsPanel");
         if (settingsPanel != null)
@@ -121,9 +143,15 @@ public static class MenuSetup
         Transform legacySelection = hudObject.transform.Find("SelectionPanel");
         if (legacySelection != null) UnityEngine.Object.DestroyImmediate(legacySelection.gameObject);
 
-        // ---- 3. фон
+        // ---- 3. фон: серый, с еле заметным узором, полностью непрозрачный
         Transform canvas = canvasObject.transform;
-        Image backdrop = CreateImage(canvas, "Backdrop", new Color(0.06f, 0.07f, 0.11f, 0.98f));
+        Image backdrop = CreateImage(canvas, "Backdrop", Color.white);
+        if (backdropSprite != null)
+        {
+            backdrop.sprite = backdropSprite;
+            backdrop.type = Image.Type.Simple;
+            backdrop.preserveAspect = false;
+        }
         Stretch(backdrop.rectTransform);
         backdrop.raycastTarget = true;
 
@@ -157,12 +185,14 @@ public static class MenuSetup
         CreateButton(rootContent, "start_game", "Button \"Start Game\"", ButtonSize, buttonProto, menu.OpenStartGame);
         CreateButton(rootContent, "settings", "Button \"Settings\"", ButtonSize, buttonProto, menu.OpenSettings);
         CreateButton(rootContent, "exit", "Button \"Exit\"", ButtonSize, buttonProto, menu.ExitGame);
+        ArrangeChildren(rootContent, 14f);
 
         // ---- 6. Start Game
         RectTransform startContent = CreateContent(panels["StartGamePanel"].transform);
         CreateButton(startContent, "singleplayer", "Button \"Singleplayer\"", ButtonSize, buttonProto, menu.OpenSingleplayer);
         CreateButton(startContent, "multiplayer", "Button \"Multiplayer\"", ButtonSize, buttonProto, menu.OpenMultiplayer);
         CreateButton(startContent, "back", "Button \"Back\"", SmallButtonSize, buttonProto, menu.GoBack);
+        ArrangeChildren(startContent, 14f);
 
         // ---- 7. Singleplayer
         RectTransform spContent = CreateContent(panels["SingleplayerPanel"].transform);
@@ -170,18 +200,21 @@ public static class MenuSetup
         CreateButton(spContent, "tournament", "Button \"Tournament\"", ButtonSize, buttonProto, menu.OpenTournamentSP);
         CreateButton(spContent, "versus", "Button \"Versus\"", ButtonSize, buttonProto, menu.OpenVersusSP);
         CreateButton(spContent, "back", "Button \"Back\"", SmallButtonSize, buttonProto, menu.GoBack);
+        ArrangeChildren(spContent, 14f);
 
         // ---- 8. Story
         RectTransform storyContent = CreateContent(panels["StoryPanel"].transform);
         CreateButton(storyContent, "new_game", "Button \"New Game\"", ButtonSize, buttonProto, menu.OpenNewGame);
         CreateButton(storyContent, "select_level", "Button \"Select Level\"", ButtonSize, buttonProto, menu.OpenSelectLevel);
         CreateButton(storyContent, "back", "Button \"Back\"", SmallButtonSize, buttonProto, menu.GoBack);
+        ArrangeChildren(storyContent, 14f);
 
         // ---- 9. Multiplayer
         RectTransform mpContent = CreateContent(panels["MultiplayerPanel"].transform);
         CreateButton(mpContent, "tournament", "Button \"Tournament\"", ButtonSize, buttonProto, menu.OpenTournamentMP);
         CreateButton(mpContent, "versus", "Button \"Versus\"", ButtonSize, buttonProto, menu.OpenVersusMP);
         CreateButton(mpContent, "back", "Button \"Back\"", SmallButtonSize, buttonProto, menu.GoBack);
+        ArrangeChildren(mpContent, 14f);
 
         // ---- 10. Tournament / Versus SP+MP
         BuildModePanel(panels["TournamentPanelSP"], "tournament", menu.OpenCharacterSelectSPTournament, buttonProto, textProto, menu);
@@ -194,6 +227,7 @@ public static class MenuSetup
         Text placeholderText = CreateText(placeholderContent, "В разработке", 28, new Vector2(700, 80), textProto, null, TextAnchor.MiddleCenter);
         CreateGap(placeholderContent, 20);
         CreateButton(placeholderContent, "back", "Button \"Back\"", SmallButtonSize, buttonProto, menu.GoBack);
+        ArrangeChildren(placeholderContent, 16f);
 
         // ---- 12. Выбор персонажа
         CharacterSelectScreen select = BuildCharacterSelectPanel(panels["CharacterSelectPanel"], buttonProto, textProto, menu);
@@ -203,6 +237,26 @@ public static class MenuSetup
 
         // ---- 14. HUD
         Text serveText = LayoutHud(hudObject, textProto, gameManager);
+
+        // ---- 14.5 фон игровой сцены
+        Camera gameCamera = Camera.main;
+        if (gameCamera == null)
+        {
+            var cameras = UnityEngine.Object.FindObjectsByType<Camera>(FindObjectsInactive.Include, FindObjectsSortMode.None);
+            if (cameras.Length > 0) gameCamera = cameras[0];
+        }
+
+        if (gameCamera != null)
+        {
+            gameCamera.clearFlags = CameraClearFlags.SolidColor;
+            gameCamera.backgroundColor = GameBackgroundColor;
+            EditorUtility.SetDirty(gameCamera);
+            Log($"Фон камеры '{gameCamera.name}': светло-серый {GameBackgroundColor}");
+        }
+        else
+        {
+            Log("[WARN] камера не найдена — фон игры не изменён");
+        }
 
         // ---- 15. ссылки
         WireManager(menu, settings, canvasObject, hudObject, panels, select, placeholderText, gameManager, serveText);
@@ -223,6 +277,7 @@ public static class MenuSetup
         CreateGap(content, 18);
         CreateButton(content, "select_character", "Button \"Select Character\"", ButtonSize, buttonProto, openSelect);
         CreateButton(content, "back", "Button \"Back\"", SmallButtonSize, buttonProto, menu.GoBack);
+        ArrangeChildren(content, 16f);
     }
 
     private static CharacterSelectScreen BuildCharacterSelectPanel(GameObject panel, GameObject buttonProto, Text textProto, MainMenuManager menu)
@@ -386,7 +441,7 @@ public static class MenuSetup
             Text toggleLabel = fullscreen.GetComponentInChildren<Text>(true);
             if (toggleLabel != null)
             {
-                toggleLabel.color = Color.white;
+                toggleLabel.color = MenuTextColor;
                 toggleLabel.fontSize = 22;
                 toggleLabel.alignment = TextAnchor.MiddleLeft;
                 toggleLabel.resizeTextForBestFit = false;
@@ -406,6 +461,8 @@ public static class MenuSetup
                     new Dropdown.OptionData("English")
                 };
                 dropdown.captionText = dropdown.transform.Find("Label")?.GetComponent<Text>();
+                dropdown.value = 0;
+                dropdown.RefreshShownValue();
             }
         }
 
@@ -439,8 +496,8 @@ public static class MenuSetup
             Text scoreText = score.GetComponent<Text>();
             scoreText.fontSize = 46;
             scoreText.alignment = TextAnchor.MiddleCenter;
-            scoreText.color = Color.white;
-            AddShadow(scoreText.gameObject);
+            scoreText.color = HudTextColor;
+            AddShadow(scoreText.gameObject, HudShadowColor);
             Anchor((RectTransform)score, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
                 new Vector2(0f, -18f), new Vector2(500f, 72f));
         }
@@ -450,23 +507,23 @@ public static class MenuSetup
             Text rallyText = rally.GetComponent<Text>();
             rallyText.fontSize = 20;
             rallyText.alignment = TextAnchor.MiddleCenter;
-            rallyText.color = new Color(1f, 1f, 1f, 0.85f);
-            AddShadow(rallyText.gameObject);
+            rallyText.color = HudTextColor;
+            AddShadow(rallyText.gameObject, HudShadowColor);
             Anchor((RectTransform)rally, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
                 new Vector2(0f, -94f), new Vector2(600f, 34f));
         }
 
         Text serve = CreateText((RectTransform)hudObject.transform, "Подача: вы", 20, new Vector2(360, 34), textProto, null, TextAnchor.MiddleLeft);
         serve.gameObject.name = "TT_ServeText";
-        serve.color = Color.white;
-        AddShadow(serve.gameObject);
+        serve.color = HudTextColor;
+        AddShadow(serve.gameObject, HudShadowColor);
         Anchor(serve.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
             new Vector2(28f, -22f), new Vector2(360f, 34f));
 
         Text hint = CreateText((RectTransform)hudObject.transform, "Пробел — подача", 16, new Vector2(1200, 30), textProto, "serve_hint", TextAnchor.MiddleCenter);
         hint.gameObject.name = "TT_HintText";
-        hint.color = new Color(1f, 1f, 1f, 0.85f);
-        AddShadow(hint.gameObject);
+        hint.color = HudTextColor;
+        AddShadow(hint.gameObject, HudShadowColor);
         Anchor(hint.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
             new Vector2(0f, 18f), new Vector2(1200f, 30f));
 
@@ -561,7 +618,9 @@ public static class MenuSetup
 
     private static RectTransform CreateContent(Transform panel)
     {
-        var contentObject = new GameObject("Content", typeof(RectTransform), typeof(VerticalLayoutGroup));
+        // Без LayoutGroup: он переопределял размеры кнопок и ломал отрисовку спрайтов.
+        // Раскладку делаем вручную через ArrangeChildren().
+        var contentObject = new GameObject("Content", typeof(RectTransform));
         contentObject.transform.SetParent(panel, false);
 
         var rect = (RectTransform)contentObject.transform;
@@ -570,15 +629,36 @@ public static class MenuSetup
         rect.pivot = new Vector2(0.5f, 0.5f);
         rect.sizeDelta = new Vector2(700f, 600f);
 
-        var layout = contentObject.GetComponent<VerticalLayoutGroup>();
-        layout.childAlignment = TextAnchor.MiddleCenter;
-        layout.spacing = 14f;
-        layout.childControlWidth = false;
-        layout.childControlHeight = false;
-        layout.childForceExpandWidth = false;
-        layout.childForceExpandHeight = false;
-
         return rect;
+    }
+
+    /// <summary>Стопка по центру: элементы идут сверху вниз с заданным зазором.</summary>
+    private static void ArrangeChildren(RectTransform content, float spacing)
+    {
+        var kids = new List<RectTransform>();
+        float total = 0f;
+
+        foreach (Transform child in content)
+        {
+            var rect = (RectTransform)child;
+            float height = rect.sizeDelta.y > 0f ? rect.sizeDelta.y : 40f;
+            kids.Add(rect);
+            total += height;
+        }
+
+        if (kids.Count == 0) return;
+        if (kids.Count > 1) total += spacing * (kids.Count - 1);
+
+        float y = total / 2f;
+        foreach (RectTransform rect in kids)
+        {
+            float height = rect.sizeDelta.y > 0f ? rect.sizeDelta.y : 40f;
+            rect.anchorMin = new Vector2(0.5f, 0.5f);
+            rect.anchorMax = new Vector2(0.5f, 0.5f);
+            rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = new Vector2(0f, y - height / 2f);
+            y -= height + spacing;
+        }
     }
 
     private static void CreateGap(RectTransform parent, float height)
@@ -593,31 +673,108 @@ public static class MenuSetup
 
     private static Button CreateButton(RectTransform parent, string key, string name, Vector2 size, GameObject buttonProto, UnityAction onClick)
     {
-        GameObject buttonObject = Clone(buttonProto, parent, name);
+        Sprite ruSprite = GetButtonSprite(key, russian: true);
+        Sprite enSprite = GetButtonSprite(key, russian: false);
+
+        // Кнопка собирается с нуля: ровно один графический компонент и никаких
+        // остатков от клонирования старых объектов (иначе над спрайтом остаётся белая плашка).
+        var buttonObject = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer));
+        buttonObject.transform.SetParent(parent, false);
+
         var rect = (RectTransform)buttonObject.transform;
-        Size(buttonObject.transform, size.x, size.y);
+        rect.anchorMin = new Vector2(0.5f, 0.5f);
+        rect.anchorMax = new Vector2(0.5f, 0.5f);
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.sizeDelta = size;
 
-        var image = buttonObject.GetComponent<Image>();
-        if (image != null) image.raycastTarget = true;
+        var button = buttonObject.AddComponent<Button>();
 
-        Text label = buttonObject.GetComponentInChildren<Text>(true);
-        if (label != null)
+        if (ruSprite != null && enSprite != null)
         {
-            label.fontSize = ButtonFont;
-            label.resizeTextForBestFit = false;
-            label.alignment = TextAnchor.MiddleCenter;
-            label.color = Color.white;
-            AddShadow(label.gameObject);
-            AddLocalized(label, key);
+            rect.sizeDelta = new Vector2(ruSprite.rect.width * SpriteScale, ruSprite.rect.height * SpriteScale);
+
+            var raw = buttonObject.AddComponent<RawImage>();
+            raw.texture = ruSprite.texture;
+            raw.uvRect = new Rect(0f, 0f, 1f, 1f);
+            raw.color = Color.white;
+            raw.raycastTarget = true;
+
+            var localized = buttonObject.AddComponent<LocalizedButtonSprite>();
+            localized.SetSprites(ruSprite, enSprite, SpriteScale);
+
+            button.targetGraphic = raw;
+
+            ApplyButtonColors(button,
+                Color.white,
+                new Color(0.80f, 0.80f, 0.86f),
+                new Color(0.66f, 0.66f, 0.72f),
+                Color.white);
+        }
+        else
+        {
+            Log($"[WARN] нет спрайта для кнопки '{key}' — рисую заглушку");
+
+            var image = buttonObject.AddComponent<Image>();
+            image.color = new Color(0.20f, 0.22f, 0.30f, 1f);
+            image.raycastTarget = true;
+            button.targetGraphic = image;
         }
 
-        Button button = buttonObject.GetComponent<Button>();
-        ClearListeners(button);
-        ApplyButtonColors(button, new Color(0.17f, 0.19f, 0.29f), new Color(0.26f, 0.30f, 0.44f),
-            new Color(0.11f, 0.13f, 0.20f), Color.white);
         Wire(button, onClick);
-        buttonObject.SetActive(true);
         return button;
+    }
+
+    private static Sprite GetButtonSprite(string key, bool russian)
+    {
+        string path = $"{ButtonFolder}/btn_{key}_{(russian ? "ru" : "en")}.png";
+        return AssetDatabase.LoadAssetAtPath<Sprite>(path);
+    }
+
+    private static void ConfigureButtonSprites()
+    {
+        int count = 0;
+        foreach (string guid in AssetDatabase.FindAssets("t:Texture2D", new[] { ButtonFolder }))
+        {
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            if (!path.EndsWith(".png", StringComparison.OrdinalIgnoreCase)) continue;
+            ConfigureSpriteImporter(path);
+            count++;
+        }
+
+        Log($"Спрайты кнопок: {count} файлов в {ButtonFolder}");
+    }
+
+    private static void ConfigureSpriteImporter(string path)
+    {
+        var importer = AssetImporter.GetAtPath(path) as TextureImporter;
+        if (importer == null) return;
+
+        bool changed = false;
+        if (importer.textureType != TextureImporterType.Sprite) { importer.textureType = TextureImporterType.Sprite; changed = true; }
+        if (importer.spriteImportMode != SpriteImportMode.Single) { importer.spriteImportMode = SpriteImportMode.Single; changed = true; }
+        if (!Mathf.Approximately(importer.spritePixelsPerUnit, 32f)) { importer.spritePixelsPerUnit = 32f; changed = true; }
+        if (importer.filterMode != FilterMode.Point) { importer.filterMode = FilterMode.Point; changed = true; }
+        if (importer.textureCompression != TextureImporterCompression.Uncompressed) { importer.textureCompression = TextureImporterCompression.Uncompressed; changed = true; }
+
+        if (changed) importer.SaveAndReimport();
+    }
+
+    private static void ConfigureBackgroundImporter()
+    {
+        var importer = AssetImporter.GetAtPath(BackgroundPath) as TextureImporter;
+        if (importer == null)
+        {
+            Log("[WARN] фон ещё не импортирован: " + BackgroundPath);
+            return;
+        }
+
+        importer.textureType = TextureImporterType.Sprite;
+        importer.spriteImportMode = SpriteImportMode.Single;
+        importer.spritePixelsPerUnit = 32f;
+        importer.filterMode = FilterMode.Point;
+        importer.textureCompression = TextureImporterCompression.Uncompressed;
+        importer.mipmapEnabled = false;
+        importer.SaveAndReimport();
     }
 
     private static void ApplyButtonColors(Button button, Color normal, Color highlighted, Color pressed, Color baseGraphic)
@@ -635,20 +792,25 @@ public static class MenuSetup
         colors.fadeDuration = 0.08f;
         button.colors = colors;
 
-        var graphic = button.targetGraphic as Image;
+        var graphic = button.targetGraphic;
         if (graphic != null) graphic.color = baseGraphic;
     }
 
-    private static void AddShadow(GameObject target)
+    private static void AddShadow(GameObject target, Color? color = null)
     {
-        if (target.GetComponent<Shadow>() != null) return;
+        var existing = target.GetComponent<Shadow>();
+        if (existing != null)
+        {
+            existing.effectColor = color ?? existing.effectColor;
+            return;
+        }
 
         var shadow = target.AddComponent<Shadow>();
-        shadow.effectColor = new Color(0f, 0f, 0f, 0.75f);
+        shadow.effectColor = color ?? new Color(0f, 0f, 0f, 0.75f);
         shadow.effectDistance = new Vector2(1.5f, -1.5f);
     }
 
-    private static Text CreateText(RectTransform parent, string content, int fontSize, Vector2 size, Text proto, string key, TextAnchor anchor, Vector2? position = null)
+    private static Text CreateText(RectTransform parent, string content, int fontSize, Vector2 size, Text proto, string key, TextAnchor anchor, Vector2? position = null, Color? color = null)
     {
         var textObject = new GameObject("Text", typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
         textObject.transform.SetParent(parent, false);
@@ -663,7 +825,7 @@ public static class MenuSetup
         var text = textObject.GetComponent<Text>();
         text.font = proto.font != null ? proto.font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
         text.fontSize = fontSize;
-        text.color = Color.white;
+        text.color = color ?? MenuTextColor;
         text.alignment = anchor;
         text.horizontalOverflow = HorizontalWrapMode.Wrap;
         text.verticalOverflow = VerticalWrapMode.Overflow;

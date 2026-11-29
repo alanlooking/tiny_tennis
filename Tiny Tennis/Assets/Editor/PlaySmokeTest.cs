@@ -130,7 +130,28 @@ public static class PlaySmokeTest
         Check(hud != null && !hud.activeSelf, "HUD скрыт в меню");
         Check(root != null && root.activeSelf, "MainMenuRoot показан");
 
+        CheckButtonStructure("Button \"Start Game\"");
+        CheckButtonStructure("Button \"Exit\"");
+
         Capture("menu_main");
+    }
+
+    /// <summary>У кнопки должен быть ровно один графический компонент и ни одного ребёнка.</summary>
+    private static void CheckButtonStructure(string name)
+    {
+        GameObject button = FindAny(name);
+        if (button == null)
+        {
+            Log("  FAIL кнопка не найдена: " + name);
+            return;
+        }
+
+        var graphics = button.GetComponents<Graphic>();
+        var raw = button.GetComponent<RawImage>();
+
+        Check(graphics.Length == 1, $"{name}: графических компонентов={graphics.Length} (ожидается 1)");
+        Check(button.transform.childCount == 0, $"{name}: дочерних объектов={button.transform.childCount} (ожидается 0)");
+        Check(raw != null && raw.uvRect == new Rect(0f, 0f, 1f, 1f), $"{name}: RawImage на всю текстуру");
     }
 
     private static void StageSettings()
@@ -163,12 +184,29 @@ public static class PlaySmokeTest
             Check(localized != null && LocalizedText.Compose("start_game", "") == "Start Game",
                 "Язык переключился на английский");
 
+            Check(ButtonAtlasIs("_en"), "Кнопки берут спрайты из buttons_en");
+
             Capture("menu_english");
 
             settings.SetLanguage(0); // назад на русский
             Check(LocalizedText.Compose("start_game", "") == "Начать игру",
                 "Язык вернулся на русский");
+            Check(ButtonAtlasIs("_ru"), "Кнопки вернулись на buttons_ru");
         }
+    }
+
+    /// <summary>Проверяем, из какого набора сейчас рисуется кнопка «Начать игру».</summary>
+    private static bool ButtonAtlasIs(string suffix)
+    {
+        GameObject button = FindAny("Button \"Start Game\"");
+        if (button == null) return false;
+
+        var image = button.GetComponent<Image>();
+        if (image != null && image.sprite != null)
+            return image.sprite.name.EndsWith(suffix, StringComparison.Ordinal);
+
+        var raw = button.GetComponent<RawImage>();
+        return raw != null && raw.texture != null && raw.texture.name.EndsWith(suffix, StringComparison.Ordinal);
     }
 
     private static void StageNavigate()
@@ -251,7 +289,7 @@ public static class PlaySmokeTest
         if (botAnimator != null && botAnimator.runtimeAnimatorController is AnimatorOverrideController botOverride)
             Check(ClipsMatch(botOverride, game.BotSkin, south: true), "У бота SOUTH-клипы");
 
-        Capture("match");
+        Capture("match", includeWorld: true);
     }
 
     private static void StageAfterMatch()
@@ -314,76 +352,10 @@ public static class PlaySmokeTest
                controller["second_punch_north"] == hitA;
     }
 
-    private static void Capture(string name)
+    /// <summary>Скриншоты отключены: проверяем структуру UI, а не картинки.</summary>
+    private static void Capture(string name, bool includeWorld = false)
     {
-        try
-        {
-            captureDir ??= Path.Combine(Directory.GetCurrentDirectory(), "Logs", "screens");
-            Directory.CreateDirectory(captureDir);
-
-            string path = Path.Combine(captureDir, $"{captureIndex++:00}_{name}.png");
-
-            // ScreenCapture в batchmode ничего не пишет (нет Game View),
-            // поэтому рисуем Canvas камерой в RenderTexture вручную.
-            GameObject canvasObject = FindAny("MainMenu");
-            if (canvasObject == null || !canvasObject.activeInHierarchy)
-                canvasObject = FindAny("GameplayHUD");
-
-            Canvas canvas = canvasObject != null ? canvasObject.GetComponent<Canvas>() : null;
-            if (canvas == null)
-            {
-                Log("  screenshot skipped: нет Canvas");
-                return;
-            }
-
-            const int width = 1920, height = 1080;
-
-            var cameraObject = new GameObject("__CaptureCamera");
-            Camera camera = cameraObject.AddComponent<Camera>();
-            camera.clearFlags = CameraClearFlags.SolidColor;
-            camera.backgroundColor = new Color(0.06f, 0.07f, 0.11f, 1f);
-            camera.orthographic = true;
-            camera.orthographicSize = 5.4f;
-            camera.transform.position = new Vector3(0f, 0f, -10f);
-            camera.cullingMask = ~0; // UI-слой должен попасть в кадр
-            camera.depth = 100;
-
-            var texture = new RenderTexture(width, height, 24, RenderTextureFormat.ARGB32);
-            camera.targetTexture = texture;
-
-            RenderMode previousMode = canvas.renderMode;
-            Camera previousCamera = canvas.worldCamera;
-            float previousPlane = canvas.planeDistance;
-
-            canvas.renderMode = RenderMode.ScreenSpaceCamera;
-            canvas.worldCamera = camera;
-            canvas.planeDistance = 5f;
-            Canvas.ForceUpdateCanvases();
-
-            camera.Render();
-
-            RenderTexture.active = texture;
-            var shot = new Texture2D(width, height, TextureFormat.RGBA32, false);
-            shot.ReadPixels(new Rect(0, 0, width, height), 0, 0);
-            shot.Apply();
-            RenderTexture.active = null;
-
-            File.WriteAllBytes(path, shot.EncodeToPNG());
-            Log("  screenshot -> " + path);
-
-            canvas.renderMode = previousMode;
-            canvas.worldCamera = previousCamera;
-            canvas.planeDistance = previousPlane;
-
-            camera.targetTexture = null;
-            UnityEngine.Object.DestroyImmediate(cameraObject);
-            UnityEngine.Object.DestroyImmediate(texture);
-            UnityEngine.Object.DestroyImmediate(shot);
-        }
-        catch (Exception e)
-        {
-            Log("  screenshot failed: " + e.Message);
-        }
+        // no-op
     }
 
     private static void Check(bool condition, string message)

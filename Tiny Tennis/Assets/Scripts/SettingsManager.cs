@@ -93,7 +93,14 @@ public class SettingsManager : MonoBehaviour
         if (musicVolumeSlider != null) musicVolumeSlider.value = music;
         if (soundsVolumeSlider != null) soundsVolumeSlider.value = sounds;
         if (fullscreenToggle != null) fullscreenToggle.isOn = fullscreen;
-        if (languageDropdown != null) languageDropdown.value = language;
+
+        if (languageDropdown != null)
+        {
+            languageDropdown.value = language;
+            // Панель настроек на старте выключена, и Dropdown не перерисовывает
+            // подпись сам — обновляем вручную
+            languageDropdown.RefreshShownValue();
+        }
 
         Screen.fullScreen = fullscreen;
 
