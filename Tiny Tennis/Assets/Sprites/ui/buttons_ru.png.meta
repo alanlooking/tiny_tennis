@@ -1,0 +1,1040 @@
+fileFormatVersion: 2
+guid: ae9930ca875f404478833de16276b06f
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: 25966910328493427
+    second: buttons_ru_0
+  - first:
+      213: 1088924435070946959
+    second: buttons_ru_1
+  - first:
+      213: 3531841059728185374
+    second: buttons_ru_2
+  - first:
+      213: 7454499738558719302
+    second: buttons_ru_3
+  - first:
+      213: 9080946234479868569
+    second: buttons_ru_4
+  - first:
+      213: -1057352612114890625
+    second: buttons_ru_5
+  - first:
+      213: 2701219915927356076
+    second: buttons_ru_6
+  - first:
+      213: 8344301935796903766
+    second: buttons_ru_7
+  - first:
+      213: 2712837752244398637
+    second: buttons_ru_8
+  - first:
+      213: 1639385214672226844
+    second: buttons_ru_9
+  - first:
+      213: 4724551414244604820
+    second: buttons_ru_10
+  - first:
+      213: -7303408846595067208
+    second: buttons_ru_11
+  - first:
+      213: -6897301111549617628
+    second: buttons_ru_12
+  - first:
+      213: 4428941945597877905
+    second: buttons_ru_13
+  - first:
+      213: 866161916283994975
+    second: buttons_ru_14
+  - first:
+      213: 7994684939426243161
+    second: buttons_ru_15
+  - first:
+      213: 7765680746367585423
+    second: buttons_ru_16
+  - first:
+      213: -5849782433371108677
+    second: buttons_ru_17
+  - first:
+      213: -7919539378151301854
+    second: buttons_ru_18
+  - first:
+      213: -4095753476609247905
+    second: buttons_ru_19
+  - first:
+      213: 579015971724144663
+    second: buttons_ru_20
+  - first:
+      213: -6063579178918195548
+    second: buttons_ru_21
+  - first:
+      213: 935724974792087526
+    second: buttons_ru_22
+  - first:
+      213: 8444672548254814701
+    second: buttons_ru_23
+  - first:
+      213: -7168416103886224063
+    second: buttons_ru_24
+  - first:
+      213: 3139938420475426339
+    second: buttons_ru_25
+  - first:
+      213: -5995101850198586174
+    second: buttons_ru_26
+  - first:
+      213: 1463779251350597343
+    second: buttons_ru_27
+  - first:
+      213: 3813523858402019477
+    second: buttons_ru_28
+  - first:
+      213: -3038704567008404995
+    second: buttons_ru_29
+  - first:
+      213: -4607021159458356294
+    second: buttons_ru_30
+  - first:
+      213: 6988779637734010461
+    second: buttons_ru_31
+  - first:
+      213: 1507923692215353037
+    second: buttons_ru_32
+  - first:
+      213: -1903468702004785680
+    second: buttons_ru_33
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 1
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 2
+  spriteExtrude: 1
+  spriteMeshType: 1
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 100
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Android
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WebGL
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: WindowsStoreApps
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: buttons_ru_0
+      rect:
+        serializedVersion: 2
+        x: 15
+        y: 665
+        width: 103
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3755b0274c04c5000800000000000000
+      internalID: 25966910328493427
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: buttons_ru_1
+      rect:
+        serializedVersion: 2
+        x: 191
+        y: 665
+        width: 171
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f8e85ab1103ac1f00800000000000000
+      internalID: 1088924435070946959
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: buttons_ru_2
+      rect:
+        serializedVersion: 2
+        x: 399
+        y: 665
+        width: 145
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e18dc383bbe930130800000000000000
+      internalID: 3531841059728185374
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: buttons_ru_3
+      rect:
+        serializedVersion: 2
+        x: 591
+        y: 665
+        width: 197
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 645e80f3404b37760800000000000000
+      internalID: 7454499738558719302
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: buttons_ru_4
+      rect:
+        serializedVersion: 2
+        x: 15
+        y: 585
+        width: 142
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 99af792cc70060e70800000000000000
+      internalID: 9080946234479868569
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: buttons_ru_5
+      rect:
+        serializedVersion: 2
+        x: 191
+        y: 585
+        width: 155
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f708f80c6678351f0800000000000000
+      internalID: -1057352612114890625
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: buttons_ru_6
+      rect:
+        serializedVersion: 2
+        x: 399
+        y: 585
+        width: 158
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ca28f0da339ac7520800000000000000
+      internalID: 2701219915927356076
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: buttons_ru_7
+      rect:
+        serializedVersion: 2
+        x: 591
+        y: 585
+        width: 168
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 65f57cd866aecc370800000000000000
+      internalID: 8344301935796903766
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: buttons_ru_8
+      rect:
+        serializedVersion: 2
+        x: 15
+        y: 505
+        width: 116
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d2aebcbff8fe5a520800000000000000
+      internalID: 2712837752244398637
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: buttons_ru_9
+      rect:
+        serializedVersion: 2
+        x: 191
+        y: 505
+        width: 90
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: c1ac09aba2440c610800000000000000
+      internalID: 1639385214672226844
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: buttons_ru_10
+      rect:
+        serializedVersion: 2
+        x: 319
+        y: 505
+        width: 40
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 49b7e11ca7af09140800000000000000
+      internalID: 4724551414244604820
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: buttons_ru_11
+      rect:
+        serializedVersion: 2
+        x: 399
+        y: 505
+        width: 40
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8b27141695415aa90800000000000000
+      internalID: -7303408846595067208
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: buttons_ru_12
+      rect:
+        serializedVersion: 2
+        x: 479
+        y: 505
+        width: 116
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 42a9d29be2dd740a0800000000000000
+      internalID: -6897301111549617628
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: buttons_ru_13
+      rect:
+        serializedVersion: 2
+        x: 639
+        y: 505
+        width: 103
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 19e5036eb33c67d30800000000000000
+      internalID: 4428941945597877905
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: buttons_ru_14
+      rect:
+        serializedVersion: 2
+        x: 15
+        y: 425
+        width: 155
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f53441a7ca9350c00800000000000000
+      internalID: 866161916283994975
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: buttons_ru_15
+      rect:
+        serializedVersion: 2
+        x: 191
+        y: 425
+        width: 116
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 952aaa14893d2fe60800000000000000
+      internalID: 7994684939426243161
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: buttons_ru_16
+      rect:
+        serializedVersion: 2
+        x: 335
+        y: 445
+        width: 125
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f8c84569e7d35cb60800000000000000
+      internalID: 7765680746367585423
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: buttons_ru_17
+      rect:
+        serializedVersion: 2
+        x: 479
+        y: 425
+        width: 171
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: bba489dced561dea0800000000000000
+      internalID: -5849782433371108677
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: buttons_ru_18
+      rect:
+        serializedVersion: 2
+        x: 15
+        y: 345
+        width: 142
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 22dd29425e4281290800000000000000
+      internalID: -7919539378151301854
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: buttons_ru_19
+      rect:
+        serializedVersion: 2
+        x: 191
+        y: 345
+        width: 40
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f55722bc9e5f827c0800000000000000
+      internalID: -4095753476609247905
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: buttons_ru_20
+      rect:
+        serializedVersion: 2
+        x: 271
+        y: 345
+        width: 40
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 71035e165f3190800800000000000000
+      internalID: 579015971724144663
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: buttons_ru_21
+      rect:
+        serializedVersion: 2
+        x: 351
+        y: 345
+        width: 40
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 4ae402decd6d9dba0800000000000000
+      internalID: -6063579178918195548
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: buttons_ru_22
+      rect:
+        serializedVersion: 2
+        x: 431
+        y: 377
+        width: 12
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 6e791f928ec5cfc00800000000000000
+      internalID: 935724974792087526
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: buttons_ru_23
+      rect:
+        serializedVersion: 2
+        x: 479
+        y: 345
+        width: 210
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: de1983bd0f0813570800000000000000
+      internalID: 8444672548254814701
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: buttons_ru_24
+      rect:
+        serializedVersion: 2
+        x: 15
+        y: 265
+        width: 142
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1450cad888ba48c90800000000000000
+      internalID: -7168416103886224063
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: buttons_ru_25
+      rect:
+        serializedVersion: 2
+        x: 191
+        y: 265
+        width: 40
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 326f9097b5d439b20800000000000000
+      internalID: 3139938420475426339
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: buttons_ru_26
+      rect:
+        serializedVersion: 2
+        x: 271
+        y: 265
+        width: 40
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2cc40a271ae1dcca0800000000000000
+      internalID: -5995101850198586174
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: buttons_ru_27
+      rect:
+        serializedVersion: 2
+        x: 351
+        y: 265
+        width: 40
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: fdee6524973605410800000000000000
+      internalID: 1463779251350597343
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: buttons_ru_28
+      rect:
+        serializedVersion: 2
+        x: 479
+        y: 265
+        width: 142
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 598878a8ebb5ce430800000000000000
+      internalID: 3813523858402019477
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: buttons_ru_29
+      rect:
+        serializedVersion: 2
+        x: 15
+        y: 185
+        width: 90
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: df95b1acb4a54d5d0800000000000000
+      internalID: -3038704567008404995
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: buttons_ru_30
+      rect:
+        serializedVersion: 2
+        x: 191
+        y: 185
+        width: 40
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: ab3c6cd1aa29010c0800000000000000
+      internalID: -4607021159458356294
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: buttons_ru_31
+      rect:
+        serializedVersion: 2
+        x: 271
+        y: 185
+        width: 40
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d5e6e986d022df060800000000000000
+      internalID: 6988779637734010461
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: buttons_ru_32
+      rect:
+        serializedVersion: 2
+        x: 351
+        y: 185
+        width: 40
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: dce34e6db983de410800000000000000
+      internalID: 1507923692215353037
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: buttons_ru_33
+      rect:
+        serializedVersion: 2
+        x: 479
+        y: 185
+        width: 207
+        height: 40
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 0fd4eefec458595e0800000000000000
+      internalID: -1903468702004785680
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable:
+      buttons_ru_0: 25966910328493427
+      buttons_ru_1: 1088924435070946959
+      buttons_ru_10: 4724551414244604820
+      buttons_ru_11: -7303408846595067208
+      buttons_ru_12: -6897301111549617628
+      buttons_ru_13: 4428941945597877905
+      buttons_ru_14: 866161916283994975
+      buttons_ru_15: 7994684939426243161
+      buttons_ru_16: 7765680746367585423
+      buttons_ru_17: -5849782433371108677
+      buttons_ru_18: -7919539378151301854
+      buttons_ru_19: -4095753476609247905
+      buttons_ru_2: 3531841059728185374
+      buttons_ru_20: 579015971724144663
+      buttons_ru_21: -6063579178918195548
+      buttons_ru_22: 935724974792087526
+      buttons_ru_23: 8444672548254814701
+      buttons_ru_24: -7168416103886224063
+      buttons_ru_25: 3139938420475426339
+      buttons_ru_26: -5995101850198586174
+      buttons_ru_27: 1463779251350597343
+      buttons_ru_28: 3813523858402019477
+      buttons_ru_29: -3038704567008404995
+      buttons_ru_3: 7454499738558719302
+      buttons_ru_30: -4607021159458356294
+      buttons_ru_31: 6988779637734010461
+      buttons_ru_32: 1507923692215353037
+      buttons_ru_33: -1903468702004785680
+      buttons_ru_4: 9080946234479868569
+      buttons_ru_5: -1057352612114890625
+      buttons_ru_6: 2701219915927356076
+      buttons_ru_7: 8344301935796903766
+      buttons_ru_8: 2712837752244398637
+      buttons_ru_9: 1639385214672226844
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 
