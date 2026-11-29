@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6a791a88200d4a245be11ae916fe702a, type: 3}
   m_Name: EvelinaSkin
   m_EditorClassIdentifier: 
-  displayName: EvelinaSkin
-  portrait: {fileID: 500535091139478823, guid: 725990c41ec32f746944e11ef45bfc2d, type: 3}
-  idleClip: {fileID: 7400000, guid: 631963ef6a2182245bb1b539ffb68737, type: 2}
-  walkClip: {fileID: 7400000, guid: 2883c5a27a8dfd947bae325e04f0167a, type: 2}
-  hitPrimaryClip: {fileID: 7400000, guid: 2451fedace977524aafc6387e1bdc80d, type: 2}
-  hitAlternateClip: {fileID: 7400000, guid: 804a1c5631e7a3d44bcee6acb0f7e909, type: 2}
+  displayName: Evelina
+  portrait: {fileID: 6681988034323204365, guid: b87b4a0442bb0e24b842249d5e4d5c44, type: 3}
+  idleClip: {fileID: 7400000, guid: f3e4489ceb9b1964a9a4e9a4aa22501d, type: 2}
+  walkClip: {fileID: 7400000, guid: 898473a76d7bf764db804bf0b17cd6a9, type: 2}
+  hitPrimaryClip: {fileID: 7400000, guid: a0e356487154b1f479daed9894fd7298, type: 2}
+  hitAlternateClip: {fileID: 7400000, guid: 016403aec9da32946973ed60a0a49a20, type: 2}

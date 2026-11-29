@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6a791a88200d4a245be11ae916fe702a, type: 3}
   m_Name: AlternativeAliceSkin
   m_EditorClassIdentifier: 
-  displayName: AlternativeAliceSkin
-  portrait: {fileID: 500535091139478823, guid: 725990c41ec32f746944e11ef45bfc2d, type: 3}
-  idleClip: {fileID: 7400000, guid: 631963ef6a2182245bb1b539ffb68737, type: 2}
-  walkClip: {fileID: 7400000, guid: 2883c5a27a8dfd947bae325e04f0167a, type: 2}
-  hitPrimaryClip: {fileID: 7400000, guid: 2451fedace977524aafc6387e1bdc80d, type: 2}
-  hitAlternateClip: {fileID: 7400000, guid: 804a1c5631e7a3d44bcee6acb0f7e909, type: 2}
+  displayName: Alternative Alice
+  portrait: {fileID: -969229680500988330, guid: 5f13b0eaea9fa3e41b2f28b45626e0a5, type: 3}
+  idleClip: {fileID: 7400000, guid: f640c789f9a128a4e94a78e852a5fe9e, type: 2}
+  walkClip: {fileID: 7400000, guid: 219741e7933f3b74084686b4a9fe2b83, type: 2}
+  hitPrimaryClip: {fileID: 7400000, guid: bb414873d038ec444968e3e1cf675147, type: 2}
+  hitAlternateClip: {fileID: 7400000, guid: d3186ca76fd66c14ab86852020257d6b, type: 2}

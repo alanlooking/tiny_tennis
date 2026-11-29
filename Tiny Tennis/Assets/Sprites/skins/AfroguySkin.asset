@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6a791a88200d4a245be11ae916fe702a, type: 3}
   m_Name: AfroguySkin
   m_EditorClassIdentifier: 
-  displayName: AfroguySkin
+  displayName: Afroguy
   portrait: {fileID: -1060139166761339976, guid: d77701f47666b294eaa933eca5553845, type: 3}
-  idleClip: {fileID: 7400000, guid: 631963ef6a2182245bb1b539ffb68737, type: 2}
-  walkClip: {fileID: 7400000, guid: 2883c5a27a8dfd947bae325e04f0167a, type: 2}
-  hitPrimaryClip: {fileID: 7400000, guid: 2451fedace977524aafc6387e1bdc80d, type: 2}
-  hitAlternateClip: {fileID: 7400000, guid: 804a1c5631e7a3d44bcee6acb0f7e909, type: 2}
+  idleClip: {fileID: 7400000, guid: 34c88217749354748b250813d8e2a45d, type: 2}
+  walkClip: {fileID: 7400000, guid: f88d9ec31f1484b46a2f9cf709e9105f, type: 2}
+  hitPrimaryClip: {fileID: 7400000, guid: e2d86f4a87c63c64db52eff2057ab638, type: 2}
+  hitAlternateClip: {fileID: 7400000, guid: 51f09d41c1bc1fb489285d4916d5572d, type: 2}

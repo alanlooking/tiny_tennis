@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6a791a88200d4a245be11ae916fe702a, type: 3}
   m_Name: BlondeguySkin
   m_EditorClassIdentifier: 
-  displayName: BlondeguySkin
-  portrait: {fileID: 500535091139478823, guid: 725990c41ec32f746944e11ef45bfc2d, type: 3}
-  idleClip: {fileID: 7400000, guid: 631963ef6a2182245bb1b539ffb68737, type: 2}
-  walkClip: {fileID: 7400000, guid: 2883c5a27a8dfd947bae325e04f0167a, type: 2}
-  hitPrimaryClip: {fileID: 7400000, guid: 2451fedace977524aafc6387e1bdc80d, type: 2}
-  hitAlternateClip: {fileID: 7400000, guid: 804a1c5631e7a3d44bcee6acb0f7e909, type: 2}
+  displayName: Blondeguy
+  portrait: {fileID: 5311518700113882398, guid: 4053de1906f0769409993d429c52ce6c, type: 3}
+  idleClip: {fileID: 7400000, guid: c4d95c4e75dfcf84fb6d69b767fef2fc, type: 2}
+  walkClip: {fileID: 7400000, guid: 0166b75a302016b4ebcddd9ba8ee8038, type: 2}
+  hitPrimaryClip: {fileID: 7400000, guid: 972ba3ffb9203f346ba9becaa4e14bdb, type: 2}
+  hitAlternateClip: {fileID: 7400000, guid: 9fb71a2ab1295a2449e0bd37536c4b62, type: 2}

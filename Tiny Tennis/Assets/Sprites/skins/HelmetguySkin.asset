@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6a791a88200d4a245be11ae916fe702a, type: 3}
   m_Name: HelmetguySkin
   m_EditorClassIdentifier: 
-  displayName: HelmetguySkin
-  portrait: {fileID: 500535091139478823, guid: 725990c41ec32f746944e11ef45bfc2d, type: 3}
-  idleClip: {fileID: 7400000, guid: 631963ef6a2182245bb1b539ffb68737, type: 2}
-  walkClip: {fileID: 7400000, guid: 2883c5a27a8dfd947bae325e04f0167a, type: 2}
-  hitPrimaryClip: {fileID: 7400000, guid: 2451fedace977524aafc6387e1bdc80d, type: 2}
-  hitAlternateClip: {fileID: 7400000, guid: 804a1c5631e7a3d44bcee6acb0f7e909, type: 2}
+  displayName: Helmetguy
+  portrait: {fileID: 8036644259703543327, guid: d35322854a7ae8240bdcc0e7e62c5a5f, type: 3}
+  idleClip: {fileID: 7400000, guid: ffe421c61eee6db4193fc028317a4511, type: 2}
+  walkClip: {fileID: 7400000, guid: 7ab5ec6368cc67c4f9001a9a5500610d, type: 2}
+  hitPrimaryClip: {fileID: 7400000, guid: 63997171ffbefe04fb99498e5674809f, type: 2}
+  hitAlternateClip: {fileID: 7400000, guid: 9040a24a939e4be479ea0971233cb629, type: 2}

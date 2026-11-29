@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6a791a88200d4a245be11ae916fe702a, type: 3}
   m_Name: HairlessguySkin
   m_EditorClassIdentifier: 
-  displayName: HairlessguySkin
-  portrait: {fileID: 500535091139478823, guid: 725990c41ec32f746944e11ef45bfc2d, type: 3}
-  idleClip: {fileID: 7400000, guid: 631963ef6a2182245bb1b539ffb68737, type: 2}
-  walkClip: {fileID: 7400000, guid: 2883c5a27a8dfd947bae325e04f0167a, type: 2}
-  hitPrimaryClip: {fileID: 7400000, guid: 2451fedace977524aafc6387e1bdc80d, type: 2}
-  hitAlternateClip: {fileID: 7400000, guid: 804a1c5631e7a3d44bcee6acb0f7e909, type: 2}
+  displayName: Hairless Guy
+  portrait: {fileID: -3194808691640664343, guid: e9fcd46ab785be641a4fbca52ffc4c22, type: 3}
+  idleClip: {fileID: 7400000, guid: 463fc40f12688f34fb6c9513dddcb10f, type: 2}
+  walkClip: {fileID: 7400000, guid: b854e7c2e6ea21246a55e0dcec2fde76, type: 2}
+  hitPrimaryClip: {fileID: 7400000, guid: 362dcdf08c33f7e4085d085ba93b3e32, type: 2}
+  hitAlternateClip: {fileID: 7400000, guid: 53ceccc8944f548408202896b194008d, type: 2}

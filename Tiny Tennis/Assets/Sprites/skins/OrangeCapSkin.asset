@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6a791a88200d4a245be11ae916fe702a, type: 3}
   m_Name: OrangeCapSkin
   m_EditorClassIdentifier: 
-  displayName: OrangeCapSkin
-  portrait: {fileID: 500535091139478823, guid: 725990c41ec32f746944e11ef45bfc2d, type: 3}
-  idleClip: {fileID: 7400000, guid: 631963ef6a2182245bb1b539ffb68737, type: 2}
-  walkClip: {fileID: 7400000, guid: 2883c5a27a8dfd947bae325e04f0167a, type: 2}
-  hitPrimaryClip: {fileID: 7400000, guid: 2451fedace977524aafc6387e1bdc80d, type: 2}
-  hitAlternateClip: {fileID: 7400000, guid: 804a1c5631e7a3d44bcee6acb0f7e909, type: 2}
+  displayName: Orangecap
+  portrait: {fileID: 3616652097878839980, guid: d23bbb1003c903a40b49b990ab07838a, type: 3}
+  idleClip: {fileID: 7400000, guid: 40a5155b6473c7145817d1f5f3127de6, type: 2}
+  walkClip: {fileID: 7400000, guid: 7c5d91bae84ac83439b81d2bd83a0c55, type: 2}
+  hitPrimaryClip: {fileID: 7400000, guid: 07904abf50ae8c74185b10aff4ba24fa, type: 2}
+  hitAlternateClip: {fileID: 7400000, guid: 6d4cdafc737aff24c944200a81d5f22a, type: 2}

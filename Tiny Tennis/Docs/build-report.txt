@@ -1,0 +1,171 @@
+﻿=== TINY TENNIS: BUILD CHARACTER ASSETS ===
+Textures configured: 291 (character sheets re-sliced: 256, skipped: 1)
+Character folders found: 32
+  clip Assets/Animations/afroguy/Afroguy_Idle.anim frames=1 fps=8 loop=True
+  clip Assets/Animations/afroguy/Afroguy_Walk.anim frames=3 fps=8 loop=True
+  clip Assets/Animations/afroguy/Afroguy_HitPrimary.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/afroguy/Afroguy_HitAlternate.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/alan/Alan_Idle.anim frames=1 fps=8 loop=True
+  clip Assets/Animations/alan/Alan_Walk.anim frames=3 fps=8 loop=True
+  clip Assets/Animations/alan/Alan_HitPrimary.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/alan/Alan_HitAlternate.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/alice/Alice_Idle.anim frames=1 fps=8 loop=True
+  clip Assets/Animations/alice/Alice_Walk.anim frames=3 fps=8 loop=True
+  clip Assets/Animations/alice/Alice_HitPrimary.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/alice/Alice_HitAlternate.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/alternative_alan/AlternativeAlan_Idle.anim frames=1 fps=8 loop=True
+  clip Assets/Animations/alternative_alan/AlternativeAlan_Walk.anim frames=3 fps=8 loop=True
+  clip Assets/Animations/alternative_alan/AlternativeAlan_HitPrimary.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/alternative_alan/AlternativeAlan_HitAlternate.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/alternative_alice/AlternativeAlice_Idle.anim frames=1 fps=8 loop=True
+  clip Assets/Animations/alternative_alice/AlternativeAlice_Walk.anim frames=3 fps=8 loop=True
+  clip Assets/Animations/alternative_alice/AlternativeAlice_HitPrimary.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/alternative_alice/AlternativeAlice_HitAlternate.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/alternative_andrew/AlternativeAndrew_Idle.anim frames=1 fps=8 loop=True
+  clip Assets/Animations/alternative_andrew/AlternativeAndrew_Walk.anim frames=3 fps=8 loop=True
+  clip Assets/Animations/alternative_andrew/AlternativeAndrew_HitPrimary.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/alternative_andrew/AlternativeAndrew_HitAlternate.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/alternative_asianguy/AlternativeAsianguy_Idle.anim frames=1 fps=8 loop=True
+  clip Assets/Animations/alternative_asianguy/AlternativeAsianguy_Walk.anim frames=3 fps=8 loop=True
+  clip Assets/Animations/alternative_asianguy/AlternativeAsianguy_HitPrimary.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/alternative_asianguy/AlternativeAsianguy_HitAlternate.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/alternative_hairlessguy/AlternativeHairlessguy_Idle.anim frames=1 fps=8 loop=True
+  clip Assets/Animations/alternative_hairlessguy/AlternativeHairlessguy_Walk.anim frames=3 fps=8 loop=True
+  clip Assets/Animations/alternative_hairlessguy/AlternativeHairlessguy_HitPrimary.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/alternative_hairlessguy/AlternativeHairlessguy_HitAlternate.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/alternative_pinkgirl/AlternativePinkgirl_Idle.anim frames=1 fps=8 loop=True
+  clip Assets/Animations/alternative_pinkgirl/AlternativePinkgirl_Walk.anim frames=3 fps=8 loop=True
+  clip Assets/Animations/alternative_pinkgirl/AlternativePinkgirl_HitPrimary.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/alternative_pinkgirl/AlternativePinkgirl_HitAlternate.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/andrew/Andrew_Idle.anim frames=1 fps=8 loop=True
+  clip Assets/Animations/andrew/Andrew_Walk.anim frames=3 fps=8 loop=True
+  clip Assets/Animations/andrew/Andrew_HitPrimary.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/andrew/Andrew_HitAlternate.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/asianguy/Asianguy_Idle.anim frames=1 fps=8 loop=True
+  clip Assets/Animations/asianguy/Asianguy_Walk.anim frames=3 fps=8 loop=True
+  clip Assets/Animations/asianguy/Asianguy_HitPrimary.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/asianguy/Asianguy_HitAlternate.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/bandageguy/Bandageguy_Idle.anim frames=1 fps=8 loop=True
+  clip Assets/Animations/bandageguy/Bandageguy_Walk.anim frames=3 fps=8 loop=True
+  clip Assets/Animations/bandageguy/Bandageguy_HitPrimary.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/bandageguy/Bandageguy_HitAlternate.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/blondeguy/Blondeguy_Idle.anim frames=1 fps=8 loop=True
+  clip Assets/Animations/blondeguy/Blondeguy_Walk.anim frames=3 fps=8 loop=True
+  clip Assets/Animations/blondeguy/Blondeguy_HitPrimary.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/blondeguy/Blondeguy_HitAlternate.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/brunettegirl/Brunettegirl_Idle.anim frames=1 fps=8 loop=True
+  clip Assets/Animations/brunettegirl/Brunettegirl_Walk.anim frames=3 fps=8 loop=True
+  clip Assets/Animations/brunettegirl/Brunettegirl_HitPrimary.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/brunettegirl/Brunettegirl_HitAlternate.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/catgirl/Catgirl_Idle.anim frames=1 fps=8 loop=True
+  clip Assets/Animations/catgirl/Catgirl_Walk.anim frames=3 fps=8 loop=True
+  clip Assets/Animations/catgirl/Catgirl_HitPrimary.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/catgirl/Catgirl_HitAlternate.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/elizabet/Elizabet_Idle.anim frames=1 fps=8 loop=True
+  clip Assets/Animations/elizabet/Elizabet_Walk.anim frames=3 fps=8 loop=True
+  clip Assets/Animations/elizabet/Elizabet_HitPrimary.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/elizabet/Elizabet_HitAlternate.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/emma/Emma_Idle.anim frames=1 fps=8 loop=True
+  clip Assets/Animations/emma/Emma_Walk.anim frames=3 fps=8 loop=True
+  clip Assets/Animations/emma/Emma_HitPrimary.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/emma/Emma_HitAlternate.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/evelina/Evelina_Idle.anim frames=1 fps=8 loop=True
+  clip Assets/Animations/evelina/Evelina_Walk.anim frames=3 fps=8 loop=True
+  clip Assets/Animations/evelina/Evelina_HitPrimary.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/evelina/Evelina_HitAlternate.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/hairless_guy/HairlessGuy_Idle.anim frames=1 fps=8 loop=True
+  clip Assets/Animations/hairless_guy/HairlessGuy_Walk.anim frames=3 fps=8 loop=True
+  clip Assets/Animations/hairless_guy/HairlessGuy_HitPrimary.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/hairless_guy/HairlessGuy_HitAlternate.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/hairless_suitguy/HairlessSuitguy_Idle.anim frames=1 fps=8 loop=True
+  clip Assets/Animations/hairless_suitguy/HairlessSuitguy_Walk.anim frames=3 fps=8 loop=True
+  clip Assets/Animations/hairless_suitguy/HairlessSuitguy_HitPrimary.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/hairless_suitguy/HairlessSuitguy_HitAlternate.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/helmetguy/Helmetguy_Idle.anim frames=1 fps=8 loop=True
+  clip Assets/Animations/helmetguy/Helmetguy_Walk.anim frames=3 fps=8 loop=True
+  clip Assets/Animations/helmetguy/Helmetguy_HitPrimary.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/helmetguy/Helmetguy_HitAlternate.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/kingboy/Kingboy_Idle.anim frames=1 fps=8 loop=True
+  clip Assets/Animations/kingboy/Kingboy_Walk.anim frames=3 fps=8 loop=True
+  clip Assets/Animations/kingboy/Kingboy_HitPrimary.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/kingboy/Kingboy_HitAlternate.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/maskman/Maskman_Idle.anim frames=1 fps=8 loop=True
+  clip Assets/Animations/maskman/Maskman_Walk.anim frames=3 fps=8 loop=True
+  clip Assets/Animations/maskman/Maskman_HitPrimary.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/maskman/Maskman_HitAlternate.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/orangecap/Orangecap_Idle.anim frames=1 fps=8 loop=True
+  clip Assets/Animations/orangecap/Orangecap_Walk.anim frames=3 fps=8 loop=True
+  clip Assets/Animations/orangecap/Orangecap_HitPrimary.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/orangecap/Orangecap_HitAlternate.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/pinkcap/Pinkcap_Idle.anim frames=1 fps=8 loop=True
+  clip Assets/Animations/pinkcap/Pinkcap_Walk.anim frames=3 fps=8 loop=True
+  clip Assets/Animations/pinkcap/Pinkcap_HitPrimary.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/pinkcap/Pinkcap_HitAlternate.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/pinkgirl/Pinkgirl_Idle.anim frames=1 fps=8 loop=True
+  clip Assets/Animations/pinkgirl/Pinkgirl_Walk.anim frames=3 fps=8 loop=True
+  clip Assets/Animations/pinkgirl/Pinkgirl_HitPrimary.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/pinkgirl/Pinkgirl_HitAlternate.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/pumpkinjack/Pumpkinjack_Idle.anim frames=1 fps=8 loop=True
+  clip Assets/Animations/pumpkinjack/Pumpkinjack_Walk.anim frames=3 fps=8 loop=True
+  clip Assets/Animations/pumpkinjack/Pumpkinjack_HitPrimary.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/pumpkinjack/Pumpkinjack_HitAlternate.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/redhelmetguy/Redhelmetguy_Idle.anim frames=1 fps=8 loop=True
+  clip Assets/Animations/redhelmetguy/Redhelmetguy_Walk.anim frames=3 fps=8 loop=True
+  clip Assets/Animations/redhelmetguy/Redhelmetguy_HitPrimary.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/redhelmetguy/Redhelmetguy_HitAlternate.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/suitguy/Suitguy_Idle.anim frames=1 fps=8 loop=True
+  clip Assets/Animations/suitguy/Suitguy_Walk.anim frames=3 fps=8 loop=True
+  clip Assets/Animations/suitguy/Suitguy_HitPrimary.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/suitguy/Suitguy_HitAlternate.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/white_bandageguy/WhiteBandageguy_Idle.anim frames=1 fps=8 loop=True
+  clip Assets/Animations/white_bandageguy/WhiteBandageguy_Walk.anim frames=3 fps=8 loop=True
+  clip Assets/Animations/white_bandageguy/WhiteBandageguy_HitPrimary.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/white_bandageguy/WhiteBandageguy_HitAlternate.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/white_suitguy/WhiteSuitguy_Idle.anim frames=1 fps=8 loop=True
+  clip Assets/Animations/white_suitguy/WhiteSuitguy_Walk.anim frames=3 fps=8 loop=True
+  clip Assets/Animations/white_suitguy/WhiteSuitguy_HitPrimary.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/white_suitguy/WhiteSuitguy_HitAlternate.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/witchgirl/Witchgirl_Idle.anim frames=1 fps=8 loop=True
+  clip Assets/Animations/witchgirl/Witchgirl_Walk.anim frames=3 fps=8 loop=True
+  clip Assets/Animations/witchgirl/Witchgirl_HitPrimary.anim frames=4 fps=16 loop=False
+  clip Assets/Animations/witchgirl/Witchgirl_HitAlternate.anim frames=4 fps=16 loop=False
+  base clip Assets/Animations/Base/idle_north.anim
+  base clip Assets/Animations/Base/walking_north.anim
+  base clip Assets/Animations/Base/first_punch.anim
+  base clip Assets/Animations/Base/second_punch_north.anim
+  controller Assets/Animations/PlayerAnimator.controller
+  controller Assets/Animations/BotAnimator.controller
+  skin AfroguySkin.asset -> Afroguy (portrait=afro_guy_ava_0)
+  skin AlanSkin.asset -> Alan (portrait=alan_0)
+  skin AliceSkin.asset -> Alice (portrait=alice_ava_0)
+  skin AlternativeAlanSkin.asset -> Alternative Alan (portrait=alternative_alan_0)
+  skin AlternativeAliceSkin.asset -> Alternative Alice (portrait=alternative_alice_0)
+  skin AlternativeAndrewSkin.asset -> Alternative Andrew (portrait=alternative_andrew_0)
+  skin AlternativeAsianguySkin.asset -> Alternative Asianguy (portrait=alternative_asianguy_0)
+  skin AlternativeHairlessguySkin.asset -> Alternative Hairlessguy (portrait=alternative_hairlessguy_0)
+  skin AlternativePinkgirlSkin.asset -> Alternative Pinkgirl (portrait=alternative_pinkgirl_0)
+  skin AndrewSkin.asset -> Andrew (portrait=andrew_ava_0)
+  skin AsianGuySkin.asset -> Asianguy (portrait=asian_guy_ava_0)
+  skin BandageguySkin.asset -> Bandageguy (portrait=bandage_guy_ava_0)
+  skin BlondeguySkin.asset -> Blondeguy (portrait=blonde_guy_ava_0)
+  skin BrunettegirlSkin.asset -> Brunettegirl (portrait=brunette_girl_ava_0)
+  skin CatgirlSkin.asset -> Catgirl (portrait=cat_girl_ava_0)
+  skin ElizabetSkin.asset -> Elizabet (portrait=elizabet_ava_0)
+  skin EmmaSkin.asset -> Emma (portrait=emma_ava_0)
+  skin EvelinaSkin.asset -> Evelina (portrait=evelina_ava_0)
+  skin HairlessguySkin.asset -> Hairless Guy (portrait=hairless_guy_0)
+  skin HairlessSuitguySkin.asset -> Hairless Suitguy (portrait=hairless_suit_guy_ava_0)
+  skin HelmetguySkin.asset -> Helmetguy (portrait=helmet_guy_ava_0)
+  skin KingBoySkin.asset -> Kingboy (portrait=king_boy_ava_0)
+  skin MaskmanSkin.asset -> Maskman (portrait=mask_man_ava_0)
+  skin OrangeCapSkin.asset -> Orangecap (portrait=orange_cap_ava_0)
+  skin PinkCapSkin.asset -> Pinkcap (portrait=pink_cap_ava_0)
+  skin PinkGirlSkin.asset -> Pinkgirl (portrait=pink_girl_ava_0)
+  skin PumpkinjackSkin.asset -> Pumpkinjack (portrait=pumpkin_jack_ava_0)
+  skin RedhelmetguySkin.asset -> Redhelmetguy (portrait=redhelmetguy_ava_0)
+  skin SuitguySkin.asset -> Suitguy (portrait=suit_guy_ava_0)
+  skin WhiteBandageguySkin.asset -> White Bandageguy (portrait=white_bandage_guy_0)
+  skin WhiteSuitguySkin.asset -> White Suitguy (portrait=white_suitguy_0)
+  skin WitchgirlSkin.asset -> Witchgirl (portrait=witch_girl_ava_0)
+Skins updated: 32/32
+=== DONE ===

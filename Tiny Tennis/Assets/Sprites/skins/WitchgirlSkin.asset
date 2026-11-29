@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6a791a88200d4a245be11ae916fe702a, type: 3}
   m_Name: WitchgirlSkin
   m_EditorClassIdentifier: 
-  displayName: WitchgirlSkin
-  portrait: {fileID: 500535091139478823, guid: 725990c41ec32f746944e11ef45bfc2d, type: 3}
-  idleClip: {fileID: 7400000, guid: 631963ef6a2182245bb1b539ffb68737, type: 2}
-  walkClip: {fileID: 7400000, guid: 2883c5a27a8dfd947bae325e04f0167a, type: 2}
-  hitPrimaryClip: {fileID: 7400000, guid: 2451fedace977524aafc6387e1bdc80d, type: 2}
-  hitAlternateClip: {fileID: 7400000, guid: 804a1c5631e7a3d44bcee6acb0f7e909, type: 2}
+  displayName: Witchgirl
+  portrait: {fileID: -2841865092610663019, guid: 4984c74cf4da45843852aa6fd0f0e5ee, type: 3}
+  idleClip: {fileID: 7400000, guid: 943eea01992da0d448837bc6db573cd8, type: 2}
+  walkClip: {fileID: 7400000, guid: b1d5ed11c04511d44bd4510944ce4dcf, type: 2}
+  hitPrimaryClip: {fileID: 7400000, guid: 9fbe5ce3eb0315540ad7bf5174d6f08a, type: 2}
+  hitAlternateClip: {fileID: 7400000, guid: 7f836d2574a797b4f81ec4ebc9aea778, type: 2}

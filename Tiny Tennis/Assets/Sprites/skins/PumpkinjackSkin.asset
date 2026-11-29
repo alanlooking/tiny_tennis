@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6a791a88200d4a245be11ae916fe702a, type: 3}
   m_Name: PumpkinjackSkin
   m_EditorClassIdentifier: 
-  displayName: PumpkinjackSkin
-  portrait: {fileID: 500535091139478823, guid: 725990c41ec32f746944e11ef45bfc2d, type: 3}
-  idleClip: {fileID: 7400000, guid: 631963ef6a2182245bb1b539ffb68737, type: 2}
-  walkClip: {fileID: 7400000, guid: 2883c5a27a8dfd947bae325e04f0167a, type: 2}
-  hitPrimaryClip: {fileID: 7400000, guid: 2451fedace977524aafc6387e1bdc80d, type: 2}
-  hitAlternateClip: {fileID: 7400000, guid: 804a1c5631e7a3d44bcee6acb0f7e909, type: 2}
+  displayName: Pumpkinjack
+  portrait: {fileID: -8445981082746745632, guid: 97843c9a09ea562448945d421eb3b69f, type: 3}
+  idleClip: {fileID: 7400000, guid: 492b0163cbaefd64c910ef440cd1e431, type: 2}
+  walkClip: {fileID: 7400000, guid: 55929327afb4ca54689f9ccc8720f359, type: 2}
+  hitPrimaryClip: {fileID: 7400000, guid: b7a938977dc300b469a9f6e6e6b579af, type: 2}
+  hitAlternateClip: {fileID: 7400000, guid: 2c259140218436f4a9c5f8980cfb2ae0, type: 2}

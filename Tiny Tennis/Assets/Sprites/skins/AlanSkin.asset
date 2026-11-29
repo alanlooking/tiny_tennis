@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6a791a88200d4a245be11ae916fe702a, type: 3}
   m_Name: AlanSkin
   m_EditorClassIdentifier: 
-  displayName: AlanSkin
+  displayName: Alan
   portrait: {fileID: -6878226324311285336, guid: 2fb96f5683f8d264d8c1d0fba586f37b, type: 3}
-  idleClip: {fileID: 7400000, guid: b49371b059ecaef4689605a8de2f9af0, type: 2}
-  walkClip: {fileID: 7400000, guid: c3c7e9932d0da8a4b8e78949f7e85b5c, type: 2}
-  hitPrimaryClip: {fileID: 7400000, guid: 54b070fb2f34c7e4090c0708e528a706, type: 2}
-  hitAlternateClip: {fileID: 7400000, guid: e29396642aca64f4d991277708aeb49d, type: 2}
+  idleClip: {fileID: 7400000, guid: 708e164ca26fe7d40a4f5d0fa65d0e32, type: 2}
+  walkClip: {fileID: 7400000, guid: d5d5cdcce9518c74c8ccd0035b5f7632, type: 2}
+  hitPrimaryClip: {fileID: 7400000, guid: dea4935a47778294ba617a8fe8de5402, type: 2}
+  hitAlternateClip: {fileID: 7400000, guid: 86db7e101fcf68a4ead443e805a882fc, type: 2}

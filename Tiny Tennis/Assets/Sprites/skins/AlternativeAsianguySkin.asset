@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6a791a88200d4a245be11ae916fe702a, type: 3}
   m_Name: AlternativeAsianguySkin
   m_EditorClassIdentifier: 
-  displayName: AlternativeAsianguySkin
-  portrait: {fileID: 500535091139478823, guid: 725990c41ec32f746944e11ef45bfc2d, type: 3}
-  idleClip: {fileID: 7400000, guid: 631963ef6a2182245bb1b539ffb68737, type: 2}
-  walkClip: {fileID: 7400000, guid: 2883c5a27a8dfd947bae325e04f0167a, type: 2}
-  hitPrimaryClip: {fileID: 7400000, guid: 2451fedace977524aafc6387e1bdc80d, type: 2}
-  hitAlternateClip: {fileID: 7400000, guid: 804a1c5631e7a3d44bcee6acb0f7e909, type: 2}
+  displayName: Alternative Asianguy
+  portrait: {fileID: -5448260092679125390, guid: a4e8cf22c5525d64785cdb556f2ec676, type: 3}
+  idleClip: {fileID: 7400000, guid: 9d4a7049dfc55494baedd505bb1af0e2, type: 2}
+  walkClip: {fileID: 7400000, guid: a175243cef853b746927dba86633e919, type: 2}
+  hitPrimaryClip: {fileID: 7400000, guid: d5a5dc411ba42c946b9975dcd53ca763, type: 2}
+  hitAlternateClip: {fileID: 7400000, guid: 24c8bdbd8c72ebc4ab8c8f825632eee2, type: 2}

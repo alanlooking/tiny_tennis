@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6a791a88200d4a245be11ae916fe702a, type: 3}
   m_Name: AlternativePinkgirlSkin
   m_EditorClassIdentifier: 
-  displayName: AlternativePinkgirlSkin
-  portrait: {fileID: 500535091139478823, guid: 725990c41ec32f746944e11ef45bfc2d, type: 3}
-  idleClip: {fileID: 7400000, guid: 631963ef6a2182245bb1b539ffb68737, type: 2}
-  walkClip: {fileID: 7400000, guid: 2883c5a27a8dfd947bae325e04f0167a, type: 2}
-  hitPrimaryClip: {fileID: 7400000, guid: 2451fedace977524aafc6387e1bdc80d, type: 2}
-  hitAlternateClip: {fileID: 7400000, guid: 804a1c5631e7a3d44bcee6acb0f7e909, type: 2}
+  displayName: Alternative Pinkgirl
+  portrait: {fileID: 5553123840928724200, guid: d9e1f7370514be743a7f76908e5ef8f0, type: 3}
+  idleClip: {fileID: 7400000, guid: 3eb44b1851d0b6840b5b985d3f57c69d, type: 2}
+  walkClip: {fileID: 7400000, guid: 7a47c48587bcaf34faace1ec682d6f20, type: 2}
+  hitPrimaryClip: {fileID: 7400000, guid: 5024ea6ddda64e745b43657685c5a9df, type: 2}
+  hitAlternateClip: {fileID: 7400000, guid: 19c8b155578aeec4faf92ceebb145e9f, type: 2}

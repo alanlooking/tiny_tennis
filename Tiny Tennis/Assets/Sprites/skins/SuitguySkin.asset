@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6a791a88200d4a245be11ae916fe702a, type: 3}
   m_Name: SuitguySkin
   m_EditorClassIdentifier: 
-  displayName: SuitguySkin
-  portrait: {fileID: 500535091139478823, guid: 725990c41ec32f746944e11ef45bfc2d, type: 3}
-  idleClip: {fileID: 7400000, guid: 631963ef6a2182245bb1b539ffb68737, type: 2}
-  walkClip: {fileID: 7400000, guid: 2883c5a27a8dfd947bae325e04f0167a, type: 2}
-  hitPrimaryClip: {fileID: 7400000, guid: 2451fedace977524aafc6387e1bdc80d, type: 2}
-  hitAlternateClip: {fileID: 7400000, guid: 804a1c5631e7a3d44bcee6acb0f7e909, type: 2}
+  displayName: Suitguy
+  portrait: {fileID: 4594017973094310072, guid: 3ab56cf1f2f04c345bc506ad7546fbb8, type: 3}
+  idleClip: {fileID: 7400000, guid: 77d25ceb45606c24195d040cc338e2c4, type: 2}
+  walkClip: {fileID: 7400000, guid: 4bf1c80f4780d2d45956252736b2bba4, type: 2}
+  hitPrimaryClip: {fileID: 7400000, guid: ebcb161cfffa9334ea4d0bdebf2a2abb, type: 2}
+  hitAlternateClip: {fileID: 7400000, guid: 2d434b8ea51960b4baa31c8574063096, type: 2}
