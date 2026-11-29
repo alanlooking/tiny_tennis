@@ -1,0 +1,835 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text;
+using UnityEditor;
+using UnityEditor.Events;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.Events;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+/// <summary>
+/// Собирает меню в сцене SampleScene: панели, кнопки, экран выбора персонажа,
+/// HUD и все ссылки в инспекторе (MainMenuManager / CharacterSelectScreen / GameManager).
+///
+/// Запуск: Tools -> Tiny Tennis -> Build Menu UI
+///         Unity.exe -batchmode -quit -projectPath ... -executeMethod MenuSetup.Build
+///
+/// Скрипт идемпотентный: старые панели удаляются и создаются заново,
+/// SettingsPanel переиспользуется (там живут Slider/Toggle/Dropdown).
+/// </summary>
+public static class MenuSetup
+{
+    private const string ScenePath = "Assets/Scenes/SampleScene.unity";
+    private const string SkinPrefabFolder = "Assets/Prefabs";
+    private const string SkinPrefabPath = "Assets/Prefabs/SkinButton.prefab";
+
+    private static readonly Vector2 ButtonSize = new Vector2(280f, 46f);
+    private static readonly Vector2 SmallButtonSize = new Vector2(200f, 42f);
+    private const int ButtonFont = 20;
+
+    private static StringBuilder report;
+
+    [MenuItem("Tools/Tiny Tennis/Build Menu UI")]
+    public static void BuildFromMenu()
+    {
+        Build();
+    }
+
+    public static void Build()
+    {
+        report = new StringBuilder();
+        int exitCode = 0;
+
+        try
+        {
+            Log("=== BUILD MENU UI ===");
+
+            Scene scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
+            BuildInternal(scene);
+
+            EditorSceneManager.MarkSceneDirty(scene);
+            EditorSceneManager.SaveScene(scene);
+            AssetDatabase.SaveAssets();
+            AssetDatabase.Refresh();
+
+            Log("=== DONE ===");
+        }
+        catch (Exception e)
+        {
+            exitCode = 1;
+            Log("!!! FAILED: " + e);
+        }
+        finally
+        {
+            try
+            {
+                string logDir = Path.Combine(Directory.GetCurrentDirectory(), "Logs");
+                Directory.CreateDirectory(logDir);
+                File.WriteAllText(Path.Combine(logDir, "tt-menu-build.log"), report.ToString(), Encoding.UTF8);
+            }
+            catch { /* ignore */ }
+
+            if (Application.isBatchMode) EditorApplication.Exit(exitCode);
+        }
+    }
+
+    // ============================================================== основной сценарий
+
+    private static void BuildInternal(Scene scene)
+    {
+        GameObject canvasObject = FindAny("MainMenu");
+        if (canvasObject == null) throw new Exception("Не найден Canvas 'MainMenu'");
+
+        GameObject hudObject = FindAny("GameplayHUD");
+        if (hudObject == null) throw new Exception("Не найден Canvas 'GameplayHUD'");
+
+        MainMenuManager menu = UnityEngine.Object.FindFirstObjectByType<MainMenuManager>();
+        SettingsManager settings = UnityEngine.Object.FindFirstObjectByType<SettingsManager>();
+        GameManager gameManager = UnityEngine.Object.FindFirstObjectByType<GameManager>();
+        if (menu == null) throw new Exception("Не найден MainMenuManager");
+        if (settings == null) throw new Exception("Не найден SettingsManager");
+
+        // ---- 1. запоминаем стиль из старых объектов, пока они живы
+        Button styleButton = FindFirstButton(canvasObject);
+        if (styleButton == null) throw new Exception("Не найден ни один Button для эталона стиля");
+
+        GameObject stylePanel = FindPanel(canvasObject, "StoryPanel");
+        if (stylePanel == null) throw new Exception("Не найдена панель-эталон 'StoryPanel'");
+
+        GameObject buttonProto = CloneHidden(styleButton.gameObject, "ButtonProto");
+        GameObject panelProto = CloneHidden(stylePanel, "PanelProto");
+        Text textProto = FindFirstText(canvasObject);
+        if (textProto == null) throw new Exception("Не найден ни один Text для эталона шрифта");
+
+        // ---- 2. сохраняем SettingsPanel, чистим остальное
+        GameObject settingsPanel = FindPanel(canvasObject, "SettingsPanel");
+        if (settingsPanel != null)
+        {
+            settingsPanel.transform.SetParent(null, false);
+            settingsPanel.name = "SettingsPanel_keep";
+        }
+
+        var doomed = new List<GameObject>();
+        foreach (Transform child in canvasObject.transform) doomed.Add(child.gameObject);
+        foreach (GameObject go in doomed) UnityEngine.Object.DestroyImmediate(go);
+
+        // старый экран выбора в HUD больше не нужен
+        Transform legacySelection = hudObject.transform.Find("SelectionPanel");
+        if (legacySelection != null) UnityEngine.Object.DestroyImmediate(legacySelection.gameObject);
+
+        // ---- 3. фон
+        Transform canvas = canvasObject.transform;
+        Image backdrop = CreateImage(canvas, "Backdrop", new Color(0.06f, 0.07f, 0.11f, 0.98f));
+        Stretch(backdrop.rectTransform);
+        backdrop.raycastTarget = true;
+
+        // ---- 4. панели
+        var panels = new Dictionary<string, GameObject>();
+        foreach (string name in new[]
+                 {
+                     "MainMenuRoot", "StartGamePanel", "SingleplayerPanel", "MultiplayerPanel", "StoryPanel",
+                     "TournamentPanelSP", "VersusPanelSP", "TournamentPanelMP", "VersusPanelMP",
+                     "CharacterSelectPanel", "PlaceholderPanel"
+                 })
+        {
+            panels[name] = CreatePanel(panelProto, canvas, name);
+        }
+
+        if (settingsPanel != null)
+        {
+            settingsPanel.name = "SettingsPanel";
+            settingsPanel.transform.SetParent(canvas, false);
+            panels["SettingsPanel"] = settingsPanel;
+        }
+        else
+        {
+            panels["SettingsPanel"] = CreatePanel(panelProto, canvas, "SettingsPanel");
+        }
+
+        // ---- 5. главное меню
+        RectTransform rootContent = CreateContent(panels["MainMenuRoot"].transform);
+        CreateText(rootContent, "TINY TENNIS", 54, new Vector2(700, 80), textProto, "title", TextAnchor.MiddleCenter);
+        CreateGap(rootContent, 24);
+        CreateButton(rootContent, "start_game", "Button \"Start Game\"", ButtonSize, buttonProto, menu.OpenStartGame);
+        CreateButton(rootContent, "settings", "Button \"Settings\"", ButtonSize, buttonProto, menu.OpenSettings);
+        CreateButton(rootContent, "exit", "Button \"Exit\"", ButtonSize, buttonProto, menu.ExitGame);
+
+        // ---- 6. Start Game
+        RectTransform startContent = CreateContent(panels["StartGamePanel"].transform);
+        CreateButton(startContent, "singleplayer", "Button \"Singleplayer\"", ButtonSize, buttonProto, menu.OpenSingleplayer);
+        CreateButton(startContent, "multiplayer", "Button \"Multiplayer\"", ButtonSize, buttonProto, menu.OpenMultiplayer);
+        CreateButton(startContent, "back", "Button \"Back\"", SmallButtonSize, buttonProto, menu.GoBack);
+
+        // ---- 7. Singleplayer
+        RectTransform spContent = CreateContent(panels["SingleplayerPanel"].transform);
+        CreateButton(spContent, "story", "Button \"Story\"", ButtonSize, buttonProto, menu.OpenStory);
+        CreateButton(spContent, "tournament", "Button \"Tournament\"", ButtonSize, buttonProto, menu.OpenTournamentSP);
+        CreateButton(spContent, "versus", "Button \"Versus\"", ButtonSize, buttonProto, menu.OpenVersusSP);
+        CreateButton(spContent, "back", "Button \"Back\"", SmallButtonSize, buttonProto, menu.GoBack);
+
+        // ---- 8. Story
+        RectTransform storyContent = CreateContent(panels["StoryPanel"].transform);
+        CreateButton(storyContent, "new_game", "Button \"New Game\"", ButtonSize, buttonProto, menu.OpenNewGame);
+        CreateButton(storyContent, "select_level", "Button \"Select Level\"", ButtonSize, buttonProto, menu.OpenSelectLevel);
+        CreateButton(storyContent, "back", "Button \"Back\"", SmallButtonSize, buttonProto, menu.GoBack);
+
+        // ---- 9. Multiplayer
+        RectTransform mpContent = CreateContent(panels["MultiplayerPanel"].transform);
+        CreateButton(mpContent, "tournament", "Button \"Tournament\"", ButtonSize, buttonProto, menu.OpenTournamentMP);
+        CreateButton(mpContent, "versus", "Button \"Versus\"", ButtonSize, buttonProto, menu.OpenVersusMP);
+        CreateButton(mpContent, "back", "Button \"Back\"", SmallButtonSize, buttonProto, menu.GoBack);
+
+        // ---- 10. Tournament / Versus SP+MP
+        BuildModePanel(panels["TournamentPanelSP"], "tournament", menu.OpenCharacterSelectSPTournament, buttonProto, textProto, menu);
+        BuildModePanel(panels["VersusPanelSP"], "versus", menu.OpenCharacterSelectSPVersus, buttonProto, textProto, menu);
+        BuildModePanel(panels["TournamentPanelMP"], "tournament", menu.OpenCharacterSelectMPTournament, buttonProto, textProto, menu);
+        BuildModePanel(panels["VersusPanelMP"], "versus", menu.OpenCharacterSelectMPVersus, buttonProto, textProto, menu);
+
+        // ---- 11. Placeholder
+        RectTransform placeholderContent = CreateContent(panels["PlaceholderPanel"].transform);
+        Text placeholderText = CreateText(placeholderContent, "В разработке", 28, new Vector2(700, 80), textProto, null, TextAnchor.MiddleCenter);
+        CreateGap(placeholderContent, 20);
+        CreateButton(placeholderContent, "back", "Button \"Back\"", SmallButtonSize, buttonProto, menu.GoBack);
+
+        // ---- 12. Выбор персонажа
+        CharacterSelectScreen select = BuildCharacterSelectPanel(panels["CharacterSelectPanel"], buttonProto, textProto, menu);
+
+        // ---- 13. Settings
+        LayoutSettingsPanel(panels["SettingsPanel"], textProto, buttonProto, menu);
+
+        // ---- 14. HUD
+        Text serveText = LayoutHud(hudObject, textProto, gameManager);
+
+        // ---- 15. ссылки
+        WireManager(menu, settings, canvasObject, hudObject, panels, select, placeholderText, gameManager, serveText);
+
+        // уборка прототипов
+        UnityEngine.Object.DestroyImmediate(buttonProto);
+        UnityEngine.Object.DestroyImmediate(panelProto);
+
+        Log("UI построен");
+    }
+
+    // ============================================================== панели
+
+    private static void BuildModePanel(GameObject panel, string titleKey, UnityAction openSelect, GameObject buttonProto, Text textProto, MainMenuManager menu)
+    {
+        RectTransform content = CreateContent(panel.transform);
+        CreateText(content, LanguageManager.Get(titleKey), 40, new Vector2(600, 70), textProto, titleKey, TextAnchor.MiddleCenter);
+        CreateGap(content, 18);
+        CreateButton(content, "select_character", "Button \"Select Character\"", ButtonSize, buttonProto, openSelect);
+        CreateButton(content, "back", "Button \"Back\"", SmallButtonSize, buttonProto, menu.GoBack);
+    }
+
+    private static CharacterSelectScreen BuildCharacterSelectPanel(GameObject panel, GameObject buttonProto, Text textProto, MainMenuManager menu)
+    {
+        var select = panel.GetComponent<CharacterSelectScreen>();
+        if (select == null) select = panel.AddComponent<CharacterSelectScreen>();
+
+        RectTransform panelRect = (RectTransform)panel.transform;
+
+        // Заголовок
+        Text title = CreateText(panelRect, "Выберите персонажа", 34, new Vector2(900, 60), textProto, "choose_character", TextAnchor.MiddleCenter);
+        Place(title.rectTransform, new Vector2(0, 400));
+
+        // Сетка портретов
+        var gridObject = new GameObject("Grid", typeof(RectTransform), typeof(GridLayoutGroup));
+        gridObject.transform.SetParent(panelRect, false);
+        var gridRect = (RectTransform)gridObject.transform;
+        gridRect.anchorMin = new Vector2(0.5f, 0.5f);
+        gridRect.anchorMax = new Vector2(0.5f, 0.5f);
+        gridRect.pivot = new Vector2(0.5f, 0.5f);
+        gridRect.sizeDelta = new Vector2(1060f, 560f);
+        gridRect.anchoredPosition = new Vector2(0f, 40f);
+
+        var grid = gridObject.GetComponent<GridLayoutGroup>();
+        grid.cellSize = new Vector2(118f, 128f);
+        grid.spacing = new Vector2(12f, 12f);
+        grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
+        grid.constraintCount = 8;
+        grid.childAlignment = TextAnchor.UpperCenter;
+
+        // Шаблон кнопки скина
+        GameObject skinTemplate = CreateSkinButtonTemplate(panelRect, buttonProto, textProto);
+
+        // Назад
+        Button back = CreateButton(panelRect, "back", "Button \"Back\"", SmallButtonSize, buttonProto, menu.GoBack);
+        Place(back.GetComponent<RectTransform>(), new Vector2(0, -410));
+
+        SetRef(select, "buttonTemplate", skinTemplate);
+        SetRef(select, "grid", gridRect);
+        SetRef(select, "menu", menu);
+        SetRef(select, "hintText", title);
+        SetSkinList(select, LoadAllSkins());
+
+        return select;
+    }
+
+    private static GameObject CreateSkinButtonTemplate(RectTransform parent, GameObject buttonProto, Text textProto)
+    {
+        GameObject template = Clone(buttonProto, parent, "SkinButtonTemplate");
+        var rect = (RectTransform)template.transform;
+        rect.sizeDelta = new Vector2(118f, 128f);
+
+        var image = template.GetComponent<Image>();
+        if (image != null)
+        {
+            image.sprite = null;
+            image.color = new Color(0.12f, 0.14f, 0.2f, 1f);
+            image.preserveAspect = false;
+            image.type = Image.Type.Simple;
+        }
+
+        ApplyButtonColors(template.GetComponent<Button>(),
+            Color.white, new Color(0.78f, 0.84f, 1f), new Color(0.65f, 0.70f, 0.9f), image != null ? image.color : Color.white);
+
+        // Портрет — отдельный дочерний Image, чтобы подпись не лежала на лице
+        var portraitObject = new GameObject("Portrait", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+        portraitObject.transform.SetParent(template.transform, false);
+
+        var portraitRect = (RectTransform)portraitObject.transform;
+        portraitRect.anchorMin = Vector2.zero;
+        portraitRect.anchorMax = Vector2.one;
+        portraitRect.offsetMin = new Vector2(2f, 32f);
+        portraitRect.offsetMax = new Vector2(-2f, -2f);
+
+        var portraitImage = portraitObject.GetComponent<Image>();
+        portraitImage.color = Color.white;
+        portraitImage.raycastTarget = false;
+        portraitImage.preserveAspect = true;
+
+        // Подпись — тонкая полоска снизу
+        Text label = template.GetComponentInChildren<Text>(true);
+        if (label != null)
+        {
+            var labelRect = label.rectTransform;
+            labelRect.anchorMin = new Vector2(0f, 0f);
+            labelRect.anchorMax = new Vector2(1f, 0f);
+            labelRect.pivot = new Vector2(0.5f, 0f);
+            labelRect.offsetMin = new Vector2(2f, 1f);
+            labelRect.offsetMax = new Vector2(-2f, 30f);
+            label.fontSize = 11;
+            label.resizeTextForBestFit = false;
+            label.alignment = TextAnchor.MiddleCenter;
+            label.horizontalOverflow = HorizontalWrapMode.Wrap;
+            label.verticalOverflow = VerticalWrapMode.Truncate;
+            label.color = Color.white;
+            label.text = "Имя";
+            AddShadow(label.gameObject);
+
+            // Клон унаследовал LocalizedText от кнопки-эталона — он затирал бы имя персонажа
+            var stray = label.GetComponent<LocalizedText>();
+            if (stray != null) UnityEngine.Object.DestroyImmediate(stray);
+        }
+
+        template.SetActive(false);
+
+        // У клона могли остаться persistent-слушатели от кнопки-эталона
+        ClearListeners(template.GetComponent<Button>());
+        return template;
+    }
+
+    // ============================================================== Settings
+
+    private static void LayoutSettingsPanel(GameObject panel, Text textProto, GameObject buttonProto, MainMenuManager menu)
+    {
+        var rect = (RectTransform)panel.transform;
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = Vector2.zero;
+        rect.offsetMax = Vector2.zero;
+
+        var panelImage = panel.GetComponent<Image>();
+        if (panelImage != null)
+        {
+            panelImage.color = new Color(0f, 0f, 0f, 0f);
+            panelImage.raycastTarget = false;
+        }
+
+        // SettingsPanel переиспользуется между прогонами — убираем прошлые подписи
+        // (и наши TT_*, и оставшиеся от ранних сборок безымянные Text)
+        foreach (Transform child in panel.transform.Cast<Transform>().ToList())
+        {
+            bool isCaption = child.name.StartsWith("TT_", StringComparison.Ordinal) ||
+                             child.GetComponent<Text>() != null;
+            if (isCaption) UnityEngine.Object.DestroyImmediate(child.gameObject);
+        }
+
+        Text title = CreateText(rect, "Настройки", 40, new Vector2(600, 70), textProto, "settings", TextAnchor.MiddleCenter);
+        title.gameObject.name = "TT_Title";
+        Place(title.rectTransform, new Vector2(0, 300));
+
+        Transform music = panel.transform.Find("Slider \"Music Volume\"");
+        Transform sounds = panel.transform.Find("Slider \"Sounds Volume\"");
+        Transform fullscreen = panel.transform.Find("Toggle \"Fullscreen\"");
+        Transform language = panel.transform.Find("Dropdown \"Language\"");
+
+        if (music != null) { Size(music, 460f, 26f); Place((RectTransform)music, new Vector2(0, 150)); }
+        if (sounds != null) { Size(sounds, 460f, 26f); Place((RectTransform)sounds, new Vector2(0, 40)); }
+        if (fullscreen != null) { Size(fullscreen, 460f, 30f); Place((RectTransform)fullscreen, new Vector2(0, -70)); }
+        if (language != null) { Size(language, 460f, 42f); Place((RectTransform)language, new Vector2(0, -170)); }
+
+        Text musicCaption = CreateText(rect, "Музыка", 22, new Vector2(460, 30), textProto, "music", TextAnchor.MiddleLeft, new Vector2(0, 195));
+        Text soundsCaption = CreateText(rect, "Звуки", 22, new Vector2(460, 30), textProto, "sounds", TextAnchor.MiddleLeft, new Vector2(0, 85));
+        Text languageCaption = CreateText(rect, "Язык", 22, new Vector2(460, 30), textProto, "language", TextAnchor.MiddleLeft, new Vector2(0, -115));
+
+        musicCaption.gameObject.name = "TT_Caption_Music";
+        soundsCaption.gameObject.name = "TT_Caption_Sounds";
+        languageCaption.gameObject.name = "TT_Caption_Language";
+
+        if (fullscreen != null)
+        {
+            Text toggleLabel = fullscreen.GetComponentInChildren<Text>(true);
+            if (toggleLabel != null)
+            {
+                toggleLabel.color = Color.white;
+                toggleLabel.fontSize = 22;
+                toggleLabel.alignment = TextAnchor.MiddleLeft;
+                toggleLabel.resizeTextForBestFit = false;
+                AddShadow(toggleLabel.gameObject);
+                AddLocalized(toggleLabel, "fullscreen");
+            }
+        }
+
+        if (language != null)
+        {
+            var dropdown = language.GetComponent<Dropdown>();
+            if (dropdown != null)
+            {
+                dropdown.options = new List<Dropdown.OptionData>
+                {
+                    new Dropdown.OptionData("Русский"),
+                    new Dropdown.OptionData("English")
+                };
+                dropdown.captionText = dropdown.transform.Find("Label")?.GetComponent<Text>();
+            }
+        }
+
+        // Кнопку "Назад" пересоздаём, чтобы стиль совпадал с остальным меню
+        Transform oldBack = panel.transform.Find("Button \"Back\"");
+        if (oldBack != null) UnityEngine.Object.DestroyImmediate(oldBack.gameObject);
+
+        Button back = CreateButton(rect, "back", "Button \"Back\"", SmallButtonSize, buttonProto, menu.GoBack);
+        Place(back.GetComponent<RectTransform>(), new Vector2(0, -330));
+    }
+
+    // ============================================================== HUD
+
+    private static Text LayoutHud(GameObject hudObject, Text textProto, GameManager gameManager)
+    {
+        Transform score = hudObject.transform.Find("ScoreText");
+        Transform rally = hudObject.transform.Find("RallyText");
+
+        // Чистим HUD от всего, что насоздавали прошлые прогоны
+        foreach (Transform child in hudObject.transform.Cast<Transform>().ToList())
+        {
+            if (child == score || child == rally) continue;
+            UnityEngine.Object.DestroyImmediate(child.gameObject);
+        }
+
+        score = hudObject.transform.Find("ScoreText");
+        rally = hudObject.transform.Find("RallyText");
+
+        if (score != null)
+        {
+            Text scoreText = score.GetComponent<Text>();
+            scoreText.fontSize = 46;
+            scoreText.alignment = TextAnchor.MiddleCenter;
+            scoreText.color = Color.white;
+            AddShadow(scoreText.gameObject);
+            Anchor((RectTransform)score, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -18f), new Vector2(500f, 72f));
+        }
+
+        if (rally != null)
+        {
+            Text rallyText = rally.GetComponent<Text>();
+            rallyText.fontSize = 20;
+            rallyText.alignment = TextAnchor.MiddleCenter;
+            rallyText.color = new Color(1f, 1f, 1f, 0.85f);
+            AddShadow(rallyText.gameObject);
+            Anchor((RectTransform)rally, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(0f, -94f), new Vector2(600f, 34f));
+        }
+
+        Text serve = CreateText((RectTransform)hudObject.transform, "Подача: вы", 20, new Vector2(360, 34), textProto, null, TextAnchor.MiddleLeft);
+        serve.gameObject.name = "TT_ServeText";
+        serve.color = Color.white;
+        AddShadow(serve.gameObject);
+        Anchor(serve.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
+            new Vector2(28f, -22f), new Vector2(360f, 34f));
+
+        Text hint = CreateText((RectTransform)hudObject.transform, "Пробел — подача", 16, new Vector2(1200, 30), textProto, "serve_hint", TextAnchor.MiddleCenter);
+        hint.gameObject.name = "TT_HintText";
+        hint.color = new Color(1f, 1f, 1f, 0.85f);
+        AddShadow(hint.gameObject);
+        Anchor(hint.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
+            new Vector2(0f, 18f), new Vector2(1200f, 30f));
+
+        if (gameManager != null) SetRef(gameManager, "serveIndicatorText", serve);
+
+        return serve;
+    }
+
+    /// <summary>Позиционирование с явным anchor/pivot — от края экрана, а не от центра.</summary>
+    private static void Anchor(RectTransform rect, Vector2 anchor, Vector2 pivot, Vector2 position, Vector2 size)
+    {
+        rect.anchorMin = anchor;
+        rect.anchorMax = anchor;
+        rect.pivot = pivot;
+        rect.sizeDelta = size;
+        rect.anchoredPosition = position;
+    }
+
+    // ============================================================== ссылки
+
+    private static void WireManager(MainMenuManager menu, SettingsManager settings, GameObject canvas, GameObject hud,
+        Dictionary<string, GameObject> panels, CharacterSelectScreen select, Text placeholderText,
+        GameManager gameManager, Text serveText)
+    {
+        SetRef(menu, "menuRoot", canvas);
+        SetRef(menu, "hudRoot", hud);
+        SetRef(menu, "rootPanel", panels["MainMenuRoot"]);
+        SetRef(menu, "startGamePanel", panels["StartGamePanel"]);
+        SetRef(menu, "singleplayerPanel", panels["SingleplayerPanel"]);
+        SetRef(menu, "multiplayerPanel", panels["MultiplayerPanel"]);
+        SetRef(menu, "storyPanel", panels["StoryPanel"]);
+        SetRef(menu, "tournamentPanelSP", panels["TournamentPanelSP"]);
+        SetRef(menu, "versusPanelSP", panels["VersusPanelSP"]);
+        SetRef(menu, "tournamentPanelMP", panels["TournamentPanelMP"]);
+        SetRef(menu, "versusPanelMP", panels["VersusPanelMP"]);
+        SetRef(menu, "characterSelectPanel", panels["CharacterSelectPanel"]);
+        SetRef(menu, "settingsPanel", panels["SettingsPanel"]);
+        SetRef(menu, "placeholderPanel", panels["PlaceholderPanel"]);
+        SetRef(menu, "characterSelect", select);
+        SetRef(menu, "placeholderText", placeholderText);
+
+        // LanguageManager живёт на всегда активном MenuManager, иначе его Awake
+        // не сработает, пока выключен Canvas меню
+        if (menu.GetComponent<LanguageManager>() == null) menu.gameObject.AddComponent<LanguageManager>();
+        var strayLanguage = canvas.GetComponent<LanguageManager>();
+        if (strayLanguage != null) UnityEngine.Object.DestroyImmediate(strayLanguage);
+
+        // Canvas меню включён (иначе Start() менеджера не покажет главное меню),
+        // HUD выключен до начала матча
+        canvas.SetActive(true);
+        hud.SetActive(false);
+
+        // Все панели, кроме корневой, изначально скрыты (Start() сам выставит нужную)
+        foreach (var pair in panels)
+            if (pair.Key != "MainMenuRoot" && panelIsChild(pair.Value, canvas))
+                pair.Value.SetActive(false);
+
+        EditorUtility.SetDirty(menu);
+        EditorUtility.SetDirty(settings);
+        if (gameManager != null) EditorUtility.SetDirty(gameManager);
+    }
+
+    private static bool panelIsChild(GameObject panel, GameObject canvas)
+    {
+        return panel != null && panel.transform.IsChildOf(canvas.transform);
+    }
+
+    // ============================================================== создание объектов
+
+    private static GameObject CreatePanel(GameObject proto, Transform canvas, string name)
+    {
+        GameObject panel = Clone(proto, canvas, name);
+        foreach (Transform child in panel.transform.Cast<Transform>().ToList())
+            UnityEngine.Object.DestroyImmediate(child.gameObject);
+
+        var rect = (RectTransform)panel.transform;
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = Vector2.zero;
+        rect.offsetMax = Vector2.zero;
+
+        var image = panel.GetComponent<Image>();
+        if (image != null)
+        {
+            image.color = new Color(0f, 0f, 0f, 0f);
+            image.raycastTarget = false;
+        }
+
+        panel.SetActive(true);
+        return panel;
+    }
+
+    private static RectTransform CreateContent(Transform panel)
+    {
+        var contentObject = new GameObject("Content", typeof(RectTransform), typeof(VerticalLayoutGroup));
+        contentObject.transform.SetParent(panel, false);
+
+        var rect = (RectTransform)contentObject.transform;
+        rect.anchorMin = new Vector2(0.5f, 0.5f);
+        rect.anchorMax = new Vector2(0.5f, 0.5f);
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.sizeDelta = new Vector2(700f, 600f);
+
+        var layout = contentObject.GetComponent<VerticalLayoutGroup>();
+        layout.childAlignment = TextAnchor.MiddleCenter;
+        layout.spacing = 14f;
+        layout.childControlWidth = false;
+        layout.childControlHeight = false;
+        layout.childForceExpandWidth = false;
+        layout.childForceExpandHeight = false;
+
+        return rect;
+    }
+
+    private static void CreateGap(RectTransform parent, float height)
+    {
+        var gap = new GameObject("Gap", typeof(RectTransform), typeof(LayoutElement));
+        gap.transform.SetParent(parent, false);
+        var element = gap.GetComponent<LayoutElement>();
+        element.minHeight = height;
+        element.preferredHeight = height;
+        ((RectTransform)gap.transform).sizeDelta = new Vector2(0, height);
+    }
+
+    private static Button CreateButton(RectTransform parent, string key, string name, Vector2 size, GameObject buttonProto, UnityAction onClick)
+    {
+        GameObject buttonObject = Clone(buttonProto, parent, name);
+        var rect = (RectTransform)buttonObject.transform;
+        Size(buttonObject.transform, size.x, size.y);
+
+        var image = buttonObject.GetComponent<Image>();
+        if (image != null) image.raycastTarget = true;
+
+        Text label = buttonObject.GetComponentInChildren<Text>(true);
+        if (label != null)
+        {
+            label.fontSize = ButtonFont;
+            label.resizeTextForBestFit = false;
+            label.alignment = TextAnchor.MiddleCenter;
+            label.color = Color.white;
+            AddShadow(label.gameObject);
+            AddLocalized(label, key);
+        }
+
+        Button button = buttonObject.GetComponent<Button>();
+        ClearListeners(button);
+        ApplyButtonColors(button, new Color(0.17f, 0.19f, 0.29f), new Color(0.26f, 0.30f, 0.44f),
+            new Color(0.11f, 0.13f, 0.20f), Color.white);
+        Wire(button, onClick);
+        buttonObject.SetActive(true);
+        return button;
+    }
+
+    private static void ApplyButtonColors(Button button, Color normal, Color highlighted, Color pressed, Color baseGraphic)
+    {
+        if (button == null) return;
+
+        button.transition = Selectable.Transition.ColorTint;
+
+        var colors = button.colors;
+        colors.normalColor = normal;
+        colors.highlightedColor = highlighted;
+        colors.pressedColor = pressed;
+        colors.selectedColor = normal;
+        colors.disabledColor = new Color(0.1f, 0.1f, 0.12f, 0.5f);
+        colors.fadeDuration = 0.08f;
+        button.colors = colors;
+
+        var graphic = button.targetGraphic as Image;
+        if (graphic != null) graphic.color = baseGraphic;
+    }
+
+    private static void AddShadow(GameObject target)
+    {
+        if (target.GetComponent<Shadow>() != null) return;
+
+        var shadow = target.AddComponent<Shadow>();
+        shadow.effectColor = new Color(0f, 0f, 0f, 0.75f);
+        shadow.effectDistance = new Vector2(1.5f, -1.5f);
+    }
+
+    private static Text CreateText(RectTransform parent, string content, int fontSize, Vector2 size, Text proto, string key, TextAnchor anchor, Vector2? position = null)
+    {
+        var textObject = new GameObject("Text", typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
+        textObject.transform.SetParent(parent, false);
+
+        var rect = (RectTransform)textObject.transform;
+        rect.anchorMin = new Vector2(0.5f, 0.5f);
+        rect.anchorMax = new Vector2(0.5f, 0.5f);
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.sizeDelta = size;
+        if (position.HasValue) rect.anchoredPosition = position.Value;
+
+        var text = textObject.GetComponent<Text>();
+        text.font = proto.font != null ? proto.font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        text.fontSize = fontSize;
+        text.color = Color.white;
+        text.alignment = anchor;
+        text.horizontalOverflow = HorizontalWrapMode.Wrap;
+        text.verticalOverflow = VerticalWrapMode.Overflow;
+        text.raycastTarget = false;
+        text.text = content;
+
+        if (!string.IsNullOrEmpty(key)) AddLocalized(text, key);
+
+        return text;
+    }
+
+    private static Image CreateImage(Transform parent, string name, Color color)
+    {
+        var imageObject = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+        imageObject.transform.SetParent(parent, false);
+        var image = imageObject.GetComponent<Image>();
+        image.color = color;
+        image.raycastTarget = false;
+        return image;
+    }
+
+    private static void AddLocalized(Text text, string key)
+    {
+        var localized = text.GetComponent<LocalizedText>();
+        if (localized == null) localized = text.gameObject.AddComponent<LocalizedText>();
+        localized.key = key;
+        EditorUtility.SetDirty(localized);
+        text.text = LanguageManager.Get(key);
+    }
+
+    private static void Wire(Button button, UnityAction action)
+    {
+        if (button == null || action == null) return;
+        UnityEventTools.AddVoidPersistentListener(button.onClick, action);
+    }
+
+    private static void ClearListeners(Button button)
+    {
+        if (button == null) return;
+
+        // Поштучно: в этой версии Unity нет RemovePersistentListeners(UnityEvent)
+        for (int i = button.onClick.GetPersistentEventCount() - 1; i >= 0; i--)
+            UnityEventTools.RemovePersistentListener(button.onClick, i);
+
+        button.onClick.RemoveAllListeners();
+    }
+
+    // ============================================================== утилиты
+
+    private static GameObject Clone(GameObject source, Transform parent, string name)
+    {
+        GameObject clone = UnityEngine.Object.Instantiate(source, parent);
+        clone.name = name;
+        clone.SetActive(true);
+        return clone;
+    }
+
+    private static GameObject CloneHidden(GameObject source, string name)
+    {
+        GameObject clone = UnityEngine.Object.Instantiate(source);
+        clone.name = name;
+        clone.transform.SetParent(null, false);
+        clone.SetActive(false);
+        return clone;
+    }
+
+    private static void Stretch(RectTransform rect)
+    {
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = Vector2.zero;
+        rect.offsetMax = Vector2.zero;
+    }
+
+    private static void StretchToTop(RectTransform rect, Vector2 offset, Vector2 size)
+    {
+        rect.anchorMin = new Vector2(0.5f, 1f);
+        rect.anchorMax = new Vector2(0.5f, 1f);
+        rect.pivot = new Vector2(0.5f, 1f);
+        rect.sizeDelta = size;
+        rect.anchoredPosition = offset;
+    }
+
+    private static void Place(RectTransform rect, Vector2 position)
+    {
+        rect.anchorMin = new Vector2(0.5f, 0.5f);
+        rect.anchorMax = new Vector2(0.5f, 0.5f);
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.anchoredPosition = position;
+    }
+
+    private static void Size(Transform transform, float width, float height)
+    {
+        ((RectTransform)transform).sizeDelta = new Vector2(width, height);
+    }
+
+    private static void SetRef(UnityEngine.Object target, string field, UnityEngine.Object value)
+    {
+        var serialized = new SerializedObject(target);
+        var property = serialized.FindProperty(field);
+        if (property == null)
+        {
+            Log($"[WARN] нет поля '{field}' у {target.GetType().Name}");
+            return;
+        }
+
+        property.objectReferenceValue = value;
+        serialized.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    private static void SetSkinList(CharacterSelectScreen select, List<CharacterSkin> skins)
+    {
+        var serialized = new SerializedObject(select);
+        var property = serialized.FindProperty("availableSkins");
+        property.arraySize = skins.Count;
+        for (int i = 0; i < skins.Count; i++)
+            property.GetArrayElementAtIndex(i).objectReferenceValue = skins[i];
+        serialized.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    private static List<CharacterSkin> LoadAllSkins()
+    {
+        var result = new List<CharacterSkin>();
+        foreach (string guid in AssetDatabase.FindAssets("t:CharacterSkin", new[] { "Assets/Sprites/skins" }))
+        {
+            var skin = AssetDatabase.LoadAssetAtPath<CharacterSkin>(AssetDatabase.GUIDToAssetPath(guid));
+            if (skin != null && skin.IsComplete) result.Add(skin);
+            else if (skin != null) Log($"[WARN] скин {skin.name} неполный — пропущен");
+        }
+
+        result.Sort((a, b) => string.Compare(a.displayName, b.displayName, StringComparison.Ordinal));
+        return result;
+    }
+
+    private static GameObject FindAny(string name)
+    {
+        // GameObject.Find не видит выключенные объекты, а Canvas меню в сцене выключен,
+        // пока не запущена игра — поэтому ищем по всем, включая неактивные.
+        foreach (Canvas canvas in UnityEngine.Object.FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            if (canvas.gameObject.name == name) return canvas.gameObject;
+
+        foreach (Canvas canvas in Resources.FindObjectsOfTypeAll<Canvas>())
+            if (canvas.gameObject.name == name && canvas.gameObject.scene.IsValid()) return canvas.gameObject;
+
+        return null;
+    }
+
+    private static Button FindFirstButton(GameObject root)
+    {
+        return root.GetComponentsInChildren<Button>(true).FirstOrDefault(b => b.GetComponentInChildren<Text>(true) != null);
+    }
+
+    private static Text FindFirstText(GameObject root)
+    {
+        return root.GetComponentsInChildren<Text>(true).FirstOrDefault();
+    }
+
+    private static GameObject FindPanel(GameObject canvas, string name)
+    {
+        Transform child = canvas.transform.Find(name);
+        return child != null ? child.gameObject : null;
+    }
+
+    private static void Log(string message)
+    {
+        report.AppendLine(message);
+        Debug.Log("[TT-MENU] " + message);
+    }
+}

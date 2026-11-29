@@ -21,7 +21,7 @@ using UnityEngine;
 ///   2. Нарезку листов персонажей ровной сеткой 32x32 (вместо авто-нарезки).
 ///   3. AnimationClip'ы на персонажа: Idle / Walk / HitPrimary / HitAlternate.
 ///   4. Базовые клипы (idle_north, walking_north, first_punch, second_punch_north)
-///      и AnimatorController'ы Player/Bot, на которые ссылается SkinSelectionScreen.
+///      и AnimatorController'ы Player/Bot, на которые опирается CharacterSelectScreen.
 ///   5. Заполнение CharacterSkin: свой портрет + свои клипы.
 ///
 /// Запуск из редактора: Tools -> Tiny Tennis -> Build Character Assets
@@ -56,6 +56,10 @@ public static class CharacterAssetBuilder
         public string WalkSheet;
         public string HitPrimarySheet;
         public string HitAlternateSheet;
+        public string SouthIdleSheet;
+        public string SouthWalkSheet;
+        public string SouthHitPrimarySheet;
+        public string SouthHitAlternateSheet;
         public Dictionary<string, AnimationClip> Clips = new Dictionary<string, AnimationClip>();
     }
 
@@ -73,7 +77,7 @@ public static class CharacterAssetBuilder
 
     /// <summary>
     /// Проверка «как это увидит игра»: сцена, контроллеры, скины и подмена клипов
-    /// через AnimatorOverrideController теми же именами, что использует SkinSelectionScreen.
+    /// через AnimatorOverrideController теми же именами, что использует SkinApplier.
     /// </summary>
     public static void VerifyAll()
     {
@@ -341,60 +345,47 @@ public static class CharacterAssetBuilder
                 if (!path.EndsWith(".png", StringComparison.OrdinalIgnoreCase)) continue;
 
                 string file = Path.GetFileNameWithoutExtension(path).ToLowerInvariant();
-                bool isNorth = file.Contains("north");
                 string slot = Classify(file);
                 if (slot == null) continue;
 
-                switch (slot)
-                {
-                    case "idle":
-                        if (isNorth) set.IdleSheet = path;
-                        else if (string.IsNullOrEmpty(set.IdleSheet)) set.IdleSheet = path;
-                        break;
-                    case "walk":
-                        if (isNorth) set.WalkSheet = path;
-                        else if (string.IsNullOrEmpty(set.WalkSheet)) set.WalkSheet = path;
-                        break;
-                    case "hitp":
-                        if (isNorth) set.HitPrimarySheet = path;
-                        else if (string.IsNullOrEmpty(set.HitPrimarySheet)) set.HitPrimarySheet = path;
-                        break;
-                    case "hita":
-                        if (isNorth) set.HitAlternateSheet = path;
-                        else if (string.IsNullOrEmpty(set.HitAlternateSheet)) set.HitAlternateSheet = path;
-                        break;
-                }
-            }
-
-            // «north» имеет приоритет: пересобираем выборку строго по north, если он есть
-            foreach (string guid in texGuids)
-            {
-                string path = AssetDatabase.GUIDToAssetPath(guid);
-                if (!path.EndsWith(".png", StringComparison.OrdinalIgnoreCase)) continue;
-                string file = Path.GetFileNameWithoutExtension(path).ToLowerInvariant();
-                if (!file.Contains("north")) continue;
-
-                switch (Classify(file))
-                {
-                    case "idle": set.IdleSheet = path; break;
-                    case "walk": set.WalkSheet = path; break;
-                    case "hitp": set.HitPrimarySheet = path; break;
-                    case "hita": set.HitAlternateSheet = path; break;
-                }
+                // «north» — лицом к сетке (игрок), «south» — лицом к камере (соперник).
+                // Файлы без указания стороны (например alice_idle.png) считаем южными.
+                bool isNorth = file.Contains("north");
+                if (isNorth) AssignSheet(set, slot, path, true);
+                else AssignSheet(set, slot, path, false);
             }
 
             if (set.IdleSheet == null || set.WalkSheet == null ||
                 set.HitPrimarySheet == null || set.HitAlternateSheet == null)
             {
-                Log(report, $"  [WARN] {folderName}: incomplete sheet set " +
+                Log(report, $"  [WARN] {folderName}: incomplete NORTH sheet set " +
                             $"idle={set.IdleSheet != null} walk={set.WalkSheet != null} " +
                             $"hitP={set.HitPrimarySheet != null} hitA={set.HitAlternateSheet != null}");
+            }
+
+            if (set.SouthIdleSheet == null || set.SouthWalkSheet == null ||
+                set.SouthHitPrimarySheet == null || set.SouthHitAlternateSheet == null)
+            {
+                Log(report, $"  [WARN] {folderName}: incomplete SOUTH sheet set " +
+                            $"idle={set.SouthIdleSheet != null} walk={set.SouthWalkSheet != null} " +
+                            $"hitP={set.SouthHitPrimarySheet != null} hitA={set.SouthHitAlternateSheet != null}");
             }
 
             result.Add(set);
         }
 
         return result.OrderBy(s => s.FolderName).ToList();
+    }
+
+    private static void AssignSheet(CharSet set, string slot, string path, bool north)
+    {
+        switch (slot)
+        {
+            case "idle": if (north) set.IdleSheet = path; else set.SouthIdleSheet = path; break;
+            case "walk": if (north) set.WalkSheet = path; else set.SouthWalkSheet = path; break;
+            case "hitp": if (north) set.HitPrimarySheet = path; else set.SouthHitPrimarySheet = path; break;
+            case "hita": if (north) set.HitAlternateSheet = path; else set.SouthHitAlternateSheet = path; break;
+        }
     }
 
     private static string Classify(string fileLower)
@@ -427,6 +418,14 @@ public static class CharacterAssetBuilder
         set.Clips["hita"] = CreateClipFromSheet(
             AnimsRoot + "/" + set.FolderName + "/" + set.Pretty.Replace(" ", "") + "_HitAlternate.anim",
             set.HitAlternateSheet, HitFps, false, report);
+
+        // Южные клипы — для соперника (бот смотрит в камеру)
+        string stem = AnimsRoot + "/" + set.FolderName + "/" + set.Pretty.Replace(" ", "");
+
+        set.Clips["idle_s"] = CreateClipFromSheet(stem + "_Idle_South.anim", set.SouthIdleSheet, IdleFps, true, report);
+        set.Clips["walk_s"] = CreateClipFromSheet(stem + "_Walk_South.anim", set.SouthWalkSheet, WalkFps, true, report);
+        set.Clips["hitp_s"] = CreateClipFromSheet(stem + "_HitPrimary_South.anim", set.SouthHitPrimarySheet, HitFps, false, report);
+        set.Clips["hita_s"] = CreateClipFromSheet(stem + "_HitAlternate_South.anim", set.SouthHitAlternateSheet, HitFps, false, report);
     }
 
     private static AnimationClip CreateClipFromSheet(string clipPath, string sheetPath, float fps, bool loop, StringBuilder report)
@@ -651,6 +650,16 @@ public static class CharacterAssetBuilder
             skin.hitPrimaryClip = hitP;
             skin.hitAlternateClip = hitA;
             skin.displayName = set.Pretty;
+
+            set.Clips.TryGetValue("idle_s", out AnimationClip idleS);
+            set.Clips.TryGetValue("walk_s", out AnimationClip walkS);
+            set.Clips.TryGetValue("hitp_s", out AnimationClip hitPS);
+            set.Clips.TryGetValue("hita_s", out AnimationClip hitAS);
+
+            skin.southIdleClip = idleS;
+            skin.southWalkClip = walkS;
+            skin.southHitPrimaryClip = hitPS;
+            skin.southHitAlternateClip = hitAS;
 
             if (portraits.TryGetValue(set.Key, out Sprite portrait))
                 skin.portrait = portrait;

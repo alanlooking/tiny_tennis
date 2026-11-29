@@ -1,13 +1,21 @@
+using System;
 using System.Collections;
 using UnityEngine;
 using UnityEngine.UI;
 
+/// <summary>
+/// Матч: счёт, подача, старт/финиш. Скины применяются здесь же:
+/// игрок получает North-клипы, соперник — South.
+/// </summary>
 public class GameManager : MonoBehaviour
 {
     public static GameManager Instance { get; private set; }
 
     // Матч начался? До выбора персонажа — false
     public bool MatchStarted { get; private set; }
+
+    public CharacterSkin PlayerSkin { get; private set; }
+    public CharacterSkin BotSkin { get; private set; }
 
     [Header("Счёт Матча")]
     public int playerScore = 0;
@@ -20,10 +28,18 @@ public class GameManager : MonoBehaviour
 
     [Header("UI Ссылки")]
     [SerializeField] private Text scoreText;
-    [SerializeField] private Text rallyText; // Счётчик ударов в текущем розыгрыше
-    [SerializeField] private Text serveIndicatorText; // Необязательно: покажет чья подача
+    [SerializeField] private Text rallyText;
+    [SerializeField] private Text serveIndicatorText;
+
+    [Header("Аниматоры персонажей")]
+    [SerializeField] private Animator playerAnimator;
+    [SerializeField] private Animator botAnimator;
+
+    /// <summary>Вызывается, когда матч закончился. true — победил игрок.</summary>
+    public event Action<bool> MatchFinished;
 
     private Ball ball;
+    private RuntimeAnimatorController baseController;
 
     private void Awake()
     {
@@ -39,13 +55,48 @@ public class GameManager : MonoBehaviour
 
         ball = FindFirstObjectByType<Ball>();
 
-        // Подписка здесь: Awake вызывается один раз за жизнь объекта,
-        // поэтому события не подпишутся повторно при новом матче
         if (ball != null)
         {
             ball.OnRallyHit += HandleRallyHit;
             ball.OnRallyReset += HandleRallyReset;
         }
+
+        ResolveAnimators();
+    }
+
+    private void ResolveAnimators()
+    {
+        if (playerAnimator == null)
+        {
+            var player = FindFirstObjectByType<PlayerController>();
+            if (player != null) playerAnimator = player.GetComponent<Animator>();
+        }
+
+        if (botAnimator == null)
+        {
+            var bot = FindFirstObjectByType<BotController>();
+            if (bot != null) botAnimator = bot.GetComponent<Animator>();
+        }
+
+        if (baseController == null && playerAnimator != null)
+            baseController = SkinApplier.GetBaseController(playerAnimator);
+    }
+
+    /// <summary>
+    /// Главная точка входа: выбрали персонажей — начинаем матч.
+    /// ✅ игрок = north-клипы, 🤖 бот = south-клипы.
+    /// </summary>
+    public void StartMatch(CharacterSkin playerSkin, CharacterSkin botSkin)
+    {
+        ResolveAnimators();
+
+        PlayerSkin = playerSkin;
+        BotSkin = botSkin;
+
+        SkinApplier.Apply(playerAnimator, baseController, playerSkin, south: false);
+        SkinApplier.Apply(botAnimator, baseController, botSkin, south: true);
+
+        StartNewMatch();
     }
 
     public void StartNewMatch()
@@ -56,16 +107,23 @@ public class GameManager : MonoBehaviour
         totalPointsPlayed = 0;
 
         // Жребий: случайно определяем, кто подает первым
-        isPlayerServing = Random.value > 0.5f;
+        isPlayerServing = UnityEngine.Random.value > 0.5f;
 
         UpdateUI();
 
-        // Если при старте ball не успел найтись в Awake, пробуем найти ещё раз
         if (ball == null) ball = FindFirstObjectByType<Ball>();
         if (ball != null)
         {
             ball.ResetForServe(isPlayerServing);
         }
+    }
+
+    public void StopMatch()
+    {
+        MatchStarted = false;
+
+        if (ball == null) ball = FindFirstObjectByType<Ball>();
+        if (ball != null) ball.StopAndHide();
     }
 
     public void ScorePoint(bool playerWonPoint)
@@ -97,7 +155,7 @@ public class GameManager : MonoBehaviour
         // Проверка на победу с разницей в 2 очка
         if (CheckWinCondition())
         {
-            StartCoroutine(ResetMatchWithDelay(1.5f));
+            StartCoroutine(FinishMatchRoutine());
         }
         else
         {
@@ -130,7 +188,7 @@ public class GameManager : MonoBehaviour
     {
         if (rallyText != null)
         {
-            rallyText.text = hits > 0 ? $"Ударов в розыгрыше: {hits}" : "";
+            rallyText.text = hits > 0 ? LanguageManager.Get("rally") + hits : string.Empty;
         }
     }
 
@@ -145,10 +203,25 @@ public class GameManager : MonoBehaviour
         }
     }
 
-    private IEnumerator ResetMatchWithDelay(float delay)
+    private IEnumerator FinishMatchRoutine()
     {
-        yield return new WaitForSeconds(delay);
-        StartNewMatch();
+        bool playerWon = playerScore > botScore;
+
+        if (scoreText != null)
+            scoreText.text = LanguageManager.Get(playerWon ? "player_won" : "bot_won");
+
+        MatchFinished?.Invoke(playerWon);
+
+        yield return new WaitForSeconds(2.5f);
+
+        MatchStarted = false;
+
+        if (ball == null) ball = FindFirstObjectByType<Ball>();
+        if (ball != null) ball.StopAndHide();
+
+        // Возврат в меню; если менеджера меню нет — просто перезапускаем матч
+        if (MainMenuManager.Instance != null) MainMenuManager.Instance.ReturnToMenu();
+        else StartNewMatch();
     }
 
     private bool CheckWinCondition()
@@ -176,7 +249,7 @@ public class GameManager : MonoBehaviour
 
         if (serveIndicatorText != null)
         {
-            serveIndicatorText.text = isPlayerServing ? "Подача: Игрок" : "Подача: Бот";
+            serveIndicatorText.text = LanguageManager.Get(isPlayerServing ? "serve_player" : "serve_bot");
         }
     }
 }

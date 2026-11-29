@@ -1,6 +1,9 @@
 using UnityEngine;
 
-// Описание персонажа: портрет для экрана выбора + клипы всех анимаций
+// Описание персонажа: портрет для экрана выбора + клипы всех анимаций.
+// Клипы разделены на два набора:
+//   North — персонаж лицом «в глубину» (наш игрок, он бьёт по мячу от камеры)
+//   South — персонаж лицом к камере (соперник по ту сторону стола)
 [CreateAssetMenu(fileName = "NewCharacterSkin", menuName = "PingPong/Character Skin")]
 public class CharacterSkin : ScriptableObject
 {
@@ -8,9 +11,26 @@ public class CharacterSkin : ScriptableObject
     public string displayName = "Персонаж";
     public Sprite portrait; // Портрет для кнопки выбора
 
-    [Header("Клипы анимаций (файлы .anim)")]
+    [Header("Клипы — North (игрок)")]
     public AnimationClip idleClip;
     public AnimationClip walkClip;          // не забыть Loop Time!
     public AnimationClip hitPrimaryClip;
     public AnimationClip hitAlternateClip;
+
+    [Header("Клипы — South (соперник)")]
+    public AnimationClip southIdleClip;
+    public AnimationClip southWalkClip;
+    public AnimationClip southHitPrimaryClip;
+    public AnimationClip southHitAlternateClip;
+
+    /// <summary>Все клипы на месте? (true, если заполнены оба набора)</summary>
+    public bool IsComplete
+    {
+        get
+        {
+            return idleClip != null && walkClip != null && hitPrimaryClip != null && hitAlternateClip != null &&
+                   southIdleClip != null && southWalkClip != null &&
+                   southHitPrimaryClip != null && southHitAlternateClip != null;
+        }
+    }
 }

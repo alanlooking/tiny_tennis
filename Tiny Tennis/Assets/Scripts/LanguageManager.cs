@@ -1,0 +1,118 @@
+using System;
+using UnityEngine;
+
+/// <summary>
+/// Языковой слой меню. Хранит выбор в PlayerPrefs и раздаёт строки по ключу.
+/// Все подписи в меню — компоненты LocalizedText, они сами перерисуются при смене языка.
+/// </summary>
+public class LanguageManager : MonoBehaviour
+{
+    public static LanguageManager Instance { get; private set; }
+
+    public enum Language { Russian = 0, English = 1 }
+
+    private const string PrefsKey = "Settings_Language";
+
+    public event Action Changed;
+
+    public Language Current { get; private set; } = Language.Russian;
+
+    private void Awake()
+    {
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
+        Instance = this;
+        Current = (Language)Mathf.Clamp(PlayerPrefs.GetInt(PrefsKey, 0), 0, 1);
+    }
+
+    public void SetLanguage(int index)
+    {
+        var lang = (Language)Mathf.Clamp(index, 0, 1);
+        if (lang == Current) return;
+
+        Current = lang;
+        PlayerPrefs.SetInt(PrefsKey, index);
+        PlayerPrefs.Save();
+
+        Changed?.Invoke();
+    }
+
+    public static string Get(string key)
+    {
+        if (string.IsNullOrEmpty(key)) return string.Empty;
+
+        bool ru = Instance == null || Instance.Current == Language.Russian;
+        if (ru)
+        {
+            switch (key)
+            {
+                case "title": return "TINY TENNIS";
+                case "start_game": return "Начать игру";
+                case "settings": return "Настройки";
+                case "exit": return "Выход";
+                case "singleplayer": return "Одиночная игра";
+                case "multiplayer": return "Мультиплеер";
+                case "story": return "Сюжет";
+                case "tournament": return "Турнир";
+                case "versus": return "Версус";
+                case "new_game": return "Новая игра";
+                case "select_level": return "Выбор уровня";
+                case "select_character": return "Выбрать персонажа";
+                case "back": return "Назад";
+                case "music": return "Музыка";
+                case "sounds": return "Звуки";
+                case "fullscreen": return "Полный экран";
+                case "language": return "Язык";
+                case "coming_soon": return "В разработке";
+                case "choose_character": return "Выберите персонажа";
+                case "opponent": return "Соперник: ";
+                case "serve_hint": return "Пробел — подача   ·   1 — прямой удар   ·   2 — кручёный   ·   Esc — меню";
+                case "player_won": return "Вы победили!";
+                case "bot_won": return "Вы проиграли";
+                case "serve_player": return "Подача: вы";
+                case "serve_bot": return "Подача: соперник";
+                case "rally": return "Ударов в розыгрыше: ";
+                case "multiplayer_todo": return "Мультиплеер пока в разработке";
+                case "story_todo": return "Сюжетный режим пока в разработке";
+                default: return key;
+            }
+        }
+
+        switch (key)
+        {
+            case "title": return "TINY TENNIS";
+            case "start_game": return "Start Game";
+            case "settings": return "Settings";
+            case "exit": return "Exit";
+            case "singleplayer": return "Singleplayer";
+            case "multiplayer": return "Multiplayer";
+            case "story": return "Story";
+            case "tournament": return "Tournament";
+            case "versus": return "Versus";
+            case "new_game": return "New Game";
+            case "select_level": return "Select Level";
+            case "select_character": return "Select Character";
+            case "back": return "Back";
+            case "music": return "Music Volume";
+            case "sounds": return "Sounds Volume";
+            case "fullscreen": return "Fullscreen";
+            case "language": return "Language";
+            case "coming_soon": return "Coming soon";
+            case "choose_character": return "Choose your character";
+            case "opponent": return "Opponent: ";
+            case "serve_hint": return "Space — serve   ·   1 — straight   ·   2 — spin   ·   Esc — menu";
+            case "player_won": return "You win!";
+            case "bot_won": return "You lose";
+            case "serve_player": return "Serve: you";
+            case "serve_bot": return "Serve: opponent";
+            case "rally": return "Hits in rally: ";
+            case "multiplayer_todo": return "Multiplayer is not ready yet";
+            case "story_todo": return "Story mode is not ready yet";
+            default: return key;
+        }
+    }
+}

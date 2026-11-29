@@ -1,0 +1,50 @@
+﻿--- stage: initial ---
+  ok   MainMenuManager.Instance есть
+  ok   GameManager.Instance есть
+  ok   Canvas меню активен
+  ok   HUD скрыт в меню
+  ok   MainMenuRoot показан
+  screenshot -> D:\Progs\Unity Alice Eternal\Projects\tiny_tennis\Tiny Tennis\Logs\screens\00_menu_main.png
+--- stage: settings ---
+  ok   SettingsPanel открыт
+  ok   SettingsManager найден
+  screenshot -> D:\Progs\Unity Alice Eternal\Projects\tiny_tennis\Tiny Tennis\Logs\screens\01_settings.png
+--- stage: language ---
+  ok   Назад вернул в главное меню
+  ok   Язык переключился на английский
+  screenshot -> D:\Progs\Unity Alice Eternal\Projects\tiny_tennis\Tiny Tennis\Logs\screens\02_menu_english.png
+  ok   Язык вернулся на русский
+--- stage: navigation ---
+  ok   StartGamePanel открыт
+  ok   SingleplayerPanel открыт
+  ok   TournamentPanelSP открыт
+  ok   CharacterSelectPanel открыт
+  ok   CharacterSelectScreen найден
+  ok   Скинов в списке: 32
+  ok   Сетка портретов есть
+  ok   Кнопок персонажей создано: 32
+  screenshot -> D:\Progs\Unity Alice Eternal\Projects\tiny_tennis\Tiny Tennis\Logs\screens\03_menu_character_select.png
+--- stage: choose character ---
+  ok   Матч стартовал
+  ok   Скин игрока задан: Afroguy
+  ok   Скин бота задан: Redhelmetguy
+  ok   Соперник отличается от игрока
+  ok   Меню скрыто во время матча
+  ok   HUD показан во время матча
+  ok   Игроку применён AnimatorOverrideController
+  ok   Боту применён AnimatorOverrideController
+  ok   У игрока NORTH-клипы
+  ok   У бота SOUTH-клипы
+  screenshot -> D:\Progs\Unity Alice Eternal\Projects\tiny_tennis\Tiny Tennis\Logs\screens\04_match.png
+--- stage: return to menu ---
+  ok   Матч остановлен
+  ok   Меню снова показано
+  ok   Главное меню на экране
+  ok   HUD снова скрыт
+--- stage: second match ---
+  ok   Сетка пересобрана ровно: 32 кнопок
+  ok   Второй матч стартовал
+  ok   Мяч снова виден
+  ok   Мяч ждёт подачи
+  ok   Матч #2 остановлен
+=== SMOKE TEST PASSED (failures=0) ===

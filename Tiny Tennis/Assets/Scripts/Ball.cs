@@ -1,4 +1,4 @@
-﻿using System.Collections;
+using System.Collections;
 using UnityEngine;
 
 // Тип удара — используется анимациями
@@ -259,6 +259,28 @@ public class Ball : MonoBehaviour
         hitsInRally++;
         float power = Mathf.InverseLerp(serveSpeed, maxSpeed, currentSpeed);
         OnRallyHit?.Invoke(hitsInRally, power);
+    }
+
+    /// <summary>Прячет мяч и останавливает розыгрыш — когда уходим в меню.</summary>
+    public void StopAndHide()
+    {
+        if (botServeCoroutine != null)
+        {
+            StopCoroutine(botServeCoroutine);
+            botServeCoroutine = null;
+        }
+
+        isRoundEnding = true;
+        isServed = false;
+        hasHitTargetArea = false;
+        currentSpeed = serveSpeed;
+        spin = 0f;
+        hitsInRally = 0;
+
+        if (rb != null) rb.linearVelocity = Vector2.zero;
+        if (spriteRenderer != null) spriteRenderer.enabled = false;
+
+        OnRallyReset?.Invoke();
     }
 
     public void ResetForServe(bool playerServes)

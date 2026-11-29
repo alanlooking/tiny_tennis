@@ -1,88 +1,212 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UI;
 
 /// <summary>
-/// Управляет навигацией по главному меню.
+/// Навигация по меню + запуск матча.
 ///
-/// Идея:
-///   - Каждое "меню" в иерархии = отдельный GameObject-панель под Canvas.
-///   - В каждый момент активна ровно одна панель (остальные SetActive(false)).
-///   - Для кнопки "Назад" поддерживается стек истории.
+/// Дерево панелей (все — дочерние объекты Canvas'а MainMenu):
+///   MainMenuRoot → StartGamePanel → SingleplayerPanel → StoryPanel
+///                                                   → TournamentPanelSP / VersusPanelSP
+///                                → MultiplayerPanel  → TournamentPanelMP / VersusPanelMP
+///   CharacterSelectPanel (общий экран выбора персонажа)
+///   SettingsPanel, PlaceholderPanel
 ///
-/// ВАЖНО: панели TournamentPanelSP / VersusPanelSP / TournamentPanelMP /
-/// VersusPanelMP сами по себе являются экранами выбора персонажа —
-/// на каждой из них висит компонент SkinSelectionScreen.
+/// В каждый момент активна ровно одна панель, «Назад» ходит по стеку.
 /// </summary>
 public class MainMenuManager : MonoBehaviour
 {
-    [Header("Корневая панель (главное меню)")]
+    public static MainMenuManager Instance { get; private set; }
+
+    [Header("Корни")]
+    [Tooltip("Canvas всего меню — скрывается на время матча")]
+    [SerializeField] private GameObject menuRoot;
+    [Tooltip("HUD, который показывается только в матче")]
+    [SerializeField] private GameObject hudRoot;
+
+    [Header("Панели меню")]
     [SerializeField] private GameObject rootPanel;
-
-    [Header("Панель Start Game")]
     [SerializeField] private GameObject startGamePanel;
-
-    [Header("Панели режимов")]
     [SerializeField] private GameObject singleplayerPanel;
     [SerializeField] private GameObject multiplayerPanel;
-
-    [Header("Подпанели Singleplayer")]
     [SerializeField] private GameObject storyPanel;
-    [Tooltip("Эта панель — экран выбора скина. На ней висит SkinSelectionScreen с mode = SingleplayerTournament.")]
     [SerializeField] private GameObject tournamentPanelSP;
-    [Tooltip("Эта панель — экран выбора скина. На ней висит SkinSelectionScreen с mode = SingleplayerVersus.")]
     [SerializeField] private GameObject versusPanelSP;
-
-    [Header("Подпанели Multiplayer")]
-    [Tooltip("Эта панель — экран выбора скина. На ней висит SkinSelectionScreen с mode = MultiplayerTournament.")]
     [SerializeField] private GameObject tournamentPanelMP;
-    [Tooltip("Эта панель — экран выбора скина. На ней висит SkinSelectionScreen с mode = MultiplayerVersus.")]
     [SerializeField] private GameObject versusPanelMP;
-
-    [Header("Настройки")]
+    [SerializeField] private GameObject characterSelectPanel;
     [SerializeField] private GameObject settingsPanel;
-
-    [Header("Заглушка для листьев")]
-    [Tooltip("Показывается при нажатии кнопок Story, которые пока не реализованы (New Game, Select Level).")]
     [SerializeField] private GameObject placeholderPanel;
 
-    // Стек для кнопки "Назад"
+    [Header("Компоненты")]
+    [SerializeField] private CharacterSelectScreen characterSelect;
+    [SerializeField] private Text placeholderText;
+
     private readonly Stack<GameObject> history = new Stack<GameObject>();
     private GameObject currentPanel;
 
+    public bool InMatch { get; private set; }
+
+    private void Awake()
+    {
+        if (Instance == null)
+        {
+            Instance = this;
+        }
+        else
+        {
+            Destroy(gameObject);
+            return;
+        }
+    }
+
     private void Start()
     {
+        if (menuRoot != null) menuRoot.SetActive(true);
+        if (hudRoot != null) hudRoot.SetActive(false);
+
         ShowOnly(rootPanel);
     }
 
-    // ===== Навигация вперёд (повесить на onClick соответствующих кнопок) =====
+    private void Update()
+    {
+        if (!Input.GetKeyDown(KeyCode.Escape)) return;
+
+        if (InMatch) ReturnToMenu();
+        else GoBack();
+    }
+
+    // ======================= навигация вперёд =======================
 
     public void OpenStartGame() => PushAndShow(startGamePanel);
     public void OpenSingleplayer() => PushAndShow(singleplayerPanel);
     public void OpenMultiplayer() => PushAndShow(multiplayerPanel);
     public void OpenStory() => PushAndShow(storyPanel);
+    public void OpenSettings() => PushAndShow(settingsPanel);
+
     public void OpenTournamentSP() => PushAndShow(tournamentPanelSP);
     public void OpenVersusSP() => PushAndShow(versusPanelSP);
     public void OpenTournamentMP() => PushAndShow(tournamentPanelMP);
     public void OpenVersusMP() => PushAndShow(versusPanelMP);
-    public void OpenSettings() => PushAndShow(settingsPanel);
 
-    // Листья Story — пока ведут на заглушку
-    public void OpenNewGame() => PushAndShow(placeholderPanel);
-    public void OpenSelectLevel() => PushAndShow(placeholderPanel);
+    /// <summary>Story → New Game (пока заглушка).</summary>
+    public void OpenNewGame() => OpenPlaceholder("story_todo");
 
-    // ===== Назад =====
+    /// <summary>Story → Select Level (пока заглушка).</summary>
+    public void OpenSelectLevel() => OpenPlaceholder("story_todo");
+
+    public void OpenPlaceholder(string key)
+    {
+        if (placeholderText != null) placeholderText.text = LanguageManager.Get(key);
+        PushAndShow(placeholderPanel);
+    }
+
+    // ============ выбор персонажа (значение = GameMode) ============
+
+    public void OpenCharacterSelect(int modeIndex)
+    {
+        if (characterSelect == null || characterSelectPanel == null)
+        {
+            Debug.LogWarning("[MainMenu] Экран выбора персонажа не назначен");
+            return;
+        }
+
+        characterSelect.Open((GameMode)modeIndex);
+        PushAndShow(characterSelectPanel);
+    }
+
+    public void OpenCharacterSelectSPTournament() => OpenCharacterSelect((int)GameMode.SingleplayerTournament);
+    public void OpenCharacterSelectSPVersus() => OpenCharacterSelect((int)GameMode.SingleplayerVersus);
+    public void OpenCharacterSelectMPTournament() => OpenCharacterSelect((int)GameMode.MultiplayerTournament);
+    public void OpenCharacterSelectMPVersus() => OpenCharacterSelect((int)GameMode.MultiplayerVersus);
+
+    /// <summary>Вызывается экраном выбора персонажа.</summary>
+    public void OnCharacterChosen(GameMode mode, CharacterSkin skin)
+    {
+        if (skin == null)
+        {
+            Debug.LogWarning("[MainMenu] Персонаж не выбран");
+            return;
+        }
+
+        switch (mode)
+        {
+            case GameMode.SingleplayerTournament:
+            case GameMode.SingleplayerVersus:
+                StartMatch(skin);
+                break;
+
+            case GameMode.MultiplayerTournament:
+            case GameMode.MultiplayerVersus:
+                // Мультиплеер ещё не сделан — честно говорим об этом
+                OpenPlaceholder("multiplayer_todo");
+                break;
+        }
+    }
+
+    // ======================= матч =======================
+
+    private void StartMatch(CharacterSkin playerSkin)
+    {
+        CharacterSkin botSkin = PickOpponent(playerSkin);
+
+        InMatch = true;
+        history.Clear();
+
+        if (menuRoot != null) menuRoot.SetActive(false);
+        if (hudRoot != null) hudRoot.SetActive(true);
+
+        if (GameManager.Instance != null)
+            GameManager.Instance.StartMatch(playerSkin, botSkin);
+        else
+            Debug.LogError("[MainMenu] GameManager не найден на сцене");
+    }
+
+    /// <summary>Соперник — случайный персонаж, отличный от выбранного.</summary>
+    private CharacterSkin PickOpponent(CharacterSkin playerSkin)
+    {
+        CharacterSkin[] all = characterSelect != null ? characterSelect.AvailableSkins : null;
+        if (all == null || all.Length == 0) return playerSkin;
+
+        if (all.Length == 1) return all[0];
+
+        for (int attempt = 0; attempt < 20; attempt++)
+        {
+            CharacterSkin candidate = all[Random.Range(0, all.Length)];
+            if (candidate != null && candidate != playerSkin) return candidate;
+        }
+
+        return all[0];
+    }
+
+    public void ReturnToMenu()
+    {
+        InMatch = false;
+
+        if (GameManager.Instance != null) GameManager.Instance.StopMatch();
+
+        if (menuRoot != null) menuRoot.SetActive(true);
+        if (hudRoot != null) hudRoot.SetActive(false);
+
+        history.Clear();
+        ShowOnly(rootPanel);
+    }
+
+    // ======================= назад / выход =======================
 
     public void GoBack()
     {
+        if (characterSelectPanel != null && currentPanel == characterSelectPanel && characterSelect != null)
+            characterSelect.Close();
+
         if (history.Count == 0)
         {
             ShowOnly(rootPanel);
             return;
         }
+
         ShowOnly(history.Pop());
     }
-
-    // ===== Выход =====
 
     public void ExitGame()
     {
@@ -94,7 +218,7 @@ public class MainMenuManager : MonoBehaviour
         Debug.Log("[MainMenu] Выход из игры");
     }
 
-    // ===== Внутреннее =====
+    // ======================= внутреннее =======================
 
     private void PushAndShow(GameObject next)
     {
@@ -103,6 +227,7 @@ public class MainMenuManager : MonoBehaviour
             Debug.LogWarning("[MainMenu] Целевая панель не назначена — проверь Инспектор");
             return;
         }
+
         if (currentPanel != null && currentPanel != next)
             history.Push(currentPanel);
 
@@ -120,6 +245,7 @@ public class MainMenuManager : MonoBehaviour
         SetActive(versusPanelSP, false);
         SetActive(tournamentPanelMP, false);
         SetActive(versusPanelMP, false);
+        SetActive(characterSelectPanel, false);
         SetActive(settingsPanel, false);
         SetActive(placeholderPanel, false);
 
@@ -129,6 +255,6 @@ public class MainMenuManager : MonoBehaviour
 
     private static void SetActive(GameObject go, bool value)
     {
-        if (go != null) go.SetActive(value);
+        if (go != null && go.activeSelf != value) go.SetActive(value);
     }
 }

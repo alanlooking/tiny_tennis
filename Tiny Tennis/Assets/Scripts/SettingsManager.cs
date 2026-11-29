@@ -74,7 +74,10 @@ public class SettingsManager : MonoBehaviour
     public void SetLanguage(int index)
     {
         PlayerPrefs.SetInt(KEY_LANGUAGE, index);
-        // TODO: реализовать переключение языка (i2 Localization / CSV-таблицы / самописный LocalizationProvider)
+
+        // Реально переключаем язык интерфейса
+        if (LanguageManager.Instance != null) LanguageManager.Instance.SetLanguage(index);
+
         Debug.Log($"[Settings] Выбран язык: индекс {index}");
     }
 

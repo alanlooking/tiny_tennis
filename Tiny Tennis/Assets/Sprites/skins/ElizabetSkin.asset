@@ -18,3 +18,7 @@ MonoBehaviour:
   walkClip: {fileID: 7400000, guid: 0906dc64a8b4b924a8de1fba05a219ed, type: 2}
   hitPrimaryClip: {fileID: 7400000, guid: 14bb216dfca5de74782a4e5bec5a4c51, type: 2}
   hitAlternateClip: {fileID: 7400000, guid: 50d4c79722714964e91a87b18274c6f1, type: 2}
+  southIdleClip: {fileID: 7400000, guid: b10b3aec16448634592f2266b8bbf10b, type: 2}
+  southWalkClip: {fileID: 7400000, guid: f9a280885c4017f41b4af307840c9969, type: 2}
+  southHitPrimaryClip: {fileID: 7400000, guid: 15101bd5186a8ad47a1d1c40e9cdfae8, type: 2}
+  southHitAlternateClip: {fileID: 7400000, guid: 0332b966ce84fa4459573e692df9a02c, type: 2}
