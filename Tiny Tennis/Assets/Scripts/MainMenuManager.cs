@@ -10,9 +10,8 @@ using UnityEngine;
 ///   - Для кнопки "Назад" поддерживается стек истории.
 ///
 /// ВАЖНО: панели TournamentPanelSP / VersusPanelSP / TournamentPanelMP /
-/// VersusPanelMP теперь САМИ являются экранами выбора персонажа —
-/// на каждой из них висит компонент SkinSelectionScreen. Кнопки внутри
-/// этих панелей — это кнопки скинов (не кнопки "Select Character").
+/// VersusPanelMP сами по себе являются экранами выбора персонажа —
+/// на каждой из них висит компонент SkinSelectionScreen.
 /// </summary>
 public class MainMenuManager : MonoBehaviour
 {
