@@ -101,7 +101,7 @@ public class CharacterSelectScreen : MonoBehaviour
             }
 
             Text label = card.GetComponentInChildren<Text>(true);
-            if (label != null) label.text = skin.GetDisplayName(russian);
+            if (label != null) label.text = LanguageManager.Upper(skin.GetDisplayName(russian));
 
             Button button = card.GetComponent<Button>();
             if (button == null) continue;
@@ -125,7 +125,7 @@ public class CharacterSelectScreen : MonoBehaviour
         for (int i = 0; i < nameLabels.Count && i < shownSkins.Count; i++)
         {
             if (nameLabels[i] != null && shownSkins[i] != null)
-                nameLabels[i].text = shownSkins[i].GetDisplayName(russian);
+                nameLabels[i].text = LanguageManager.Upper(shownSkins[i].GetDisplayName(russian));
         }
     }
 

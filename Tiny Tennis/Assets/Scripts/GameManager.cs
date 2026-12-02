@@ -241,7 +241,7 @@ public class GameManager : MonoBehaviour
     {
         if (rallyText != null)
         {
-            rallyText.text = hits > 0 ? LanguageManager.Get("rally") + hits : string.Empty;
+            rallyText.text = hits > 0 ? LanguageManager.Upper(LanguageManager.Get("rally")) + hits : string.Empty;
         }
     }
 
@@ -269,7 +269,7 @@ public class GameManager : MonoBehaviour
         UpdateUI();
 
         if (scoreText != null)
-            scoreText.text = LanguageManager.Get(playerWonSet ? "set_player" : "set_bot");
+            scoreText.text = LanguageManager.Upper(LanguageManager.Get(playerWonSet ? "set_player" : "set_bot"));
 
         yield return new WaitForSeconds(1.6f);
 
@@ -304,7 +304,7 @@ public class GameManager : MonoBehaviour
         bool playerWon = playerSets > botSets;
 
         if (scoreText != null)
-            scoreText.text = LanguageManager.Get(playerWon ? "match_player_won" : "match_bot_won");
+            scoreText.text = LanguageManager.Upper(LanguageManager.Get(playerWon ? "match_player_won" : "match_bot_won"));
 
         MatchFinished?.Invoke(playerWon);
 
@@ -330,7 +330,7 @@ public class GameManager : MonoBehaviour
 
         if (serveIndicatorText != null)
         {
-            serveIndicatorText.text = LanguageManager.Get(isPlayerServing ? "serve_player" : "serve_bot");
+            serveIndicatorText.text = LanguageManager.Upper(LanguageManager.Get(isPlayerServing ? "serve_player" : "serve_bot"));
         }
     }
 }

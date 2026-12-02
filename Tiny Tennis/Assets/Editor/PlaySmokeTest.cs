@@ -285,7 +285,7 @@ public static class PlaySmokeTest
                 foreach (CharacterSkin skin in selectScreen.AvailableSkins)
                 {
                     if (skin == null) continue;
-                    if (skin.GetDisplayName(true) == label.text) { nameMatches = true; break; }
+                    if (LanguageManager.Upper(skin.GetDisplayName(true)) == label.text) { nameMatches = true; break; }
                 }
             }
             Check(nameMatches, "Имя карточки на русском: " + (label != null ? label.text : "?"));
@@ -315,6 +315,16 @@ public static class PlaySmokeTest
 
             Check(allTexts.Length > 0 && wrongFont == 0,
                 "Пиксельный шрифт: текстов=" + allTexts.Length + ", не на нём=" + wrongFont);
+            int notUpper = 0;
+            string offenders = "";
+            foreach (Text text in allTexts)
+            {
+                if (string.IsNullOrEmpty(text.text) || text.text == text.text.ToUpperInvariant()) continue;
+                notUpper++;
+                if (offenders.Length < 80) offenders += "[" + text.gameObject.name + ": " + text.text + "] ";
+            }
+
+            Check(notUpper == 0, "Весь текст в верхнем регистре, исключений: " + notUpper + " " + offenders);
         }
         if (grid != null)
         {
@@ -414,6 +424,21 @@ public static class PlaySmokeTest
             GameObject pauseCanvas = FindAny("PauseMenu");
             Check(pauseCanvas != null && pauseCanvas.activeSelf, "Панель паузы показана");
             Check(pauseCanvas != null && pauseCanvas.transform.Find("Content") != null, "У паузы есть содержимое");
+            if (pauseCanvas != null)
+            {
+                Transform dimTransform = pauseCanvas.transform.Find("Dim");
+                Image dimImage = dimTransform != null ? dimTransform.GetComponent<Image>() : null;
+                Check(dimImage != null && Mathf.Abs(dimImage.color.a - 0.65f) < 0.02f,
+                    "Затемнение паузы: " + (dimImage != null ? dimImage.color.a.ToString("F2") : "?"));
+
+                int pauseNotUpper = 0;
+                foreach (Text text in pauseCanvas.GetComponentsInChildren<Text>(true))
+                    if (!string.IsNullOrEmpty(text.text) && text.text != text.text.ToUpperInvariant()) pauseNotUpper++;
+                Check(pauseNotUpper == 0, "Тексты паузы в верхнем регистре, исключений: " + pauseNotUpper);
+
+                GameObject hintObject = FindAny("TT_HintText");
+                Check(hintObject == null, "Подсказки в матче больше нет");
+            }
 
             pauseMenu.Close();
             Check(Mathf.Approximately(Time.timeScale, 1f), "Время возобновляется после паузы");

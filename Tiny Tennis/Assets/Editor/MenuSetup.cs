@@ -212,7 +212,9 @@ public static class MenuSetup
 
         // ---- 5. главное меню
         RectTransform rootContent = CreateContent(panels["MainMenuRoot"].transform);
-        CreateText(rootContent, "TINY TENNIS", 48, new Vector2(700, 80), textProto, "title", TextAnchor.MiddleCenter);
+        Text gameTitle = CreateText(rootContent, "TINY TENNIS", 56, new Vector2(760, 90), textProto, "title", TextAnchor.MiddleCenter);
+        gameTitle.color = Color.white;
+        AddOutline(gameTitle.gameObject);
         CreateGap(rootContent, 24);
         CreateButton(rootContent, "start_game", "Button \"Start Game\"", ButtonSize, buttonProto, menu.OpenStartGame);
         CreateButton(rootContent, "settings", "Button \"Settings\"", ButtonSize, buttonProto, menu.OpenSettings);
@@ -299,6 +301,10 @@ public static class MenuSetup
 
         // ---- 15. ссылки
         WireManager(menu, settings, canvasObject, hudObject, panels, select, placeholderText, gameManager, serveText);
+
+        // финальный проход: весь текст заглавными (пиксельный шрифт не любит строчные)
+        UppercaseAllTexts(canvasObject);
+        if (pauseMenu != null) UppercaseAllTexts(pauseMenu.gameObject);
 
         // уборка прототипов
         UnityEngine.Object.DestroyImmediate(buttonProto);
@@ -608,8 +614,8 @@ public static class MenuSetup
             {
                 dropdown.options = new List<Dropdown.OptionData>
                 {
-                    new Dropdown.OptionData("Русский"),
-                    new Dropdown.OptionData("English")
+                    new Dropdown.OptionData("РУССКИЙ"),
+                    new Dropdown.OptionData("ENGLISH")
                 };
                 dropdown.captionText = language.Find("Label")?.GetComponent<Text>();
                 dropdown.value = 0;
@@ -738,13 +744,6 @@ public static class MenuSetup
         AddOutline(serve.gameObject);
         Anchor(serve.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f),
             new Vector2(-28f, -136f), new Vector2(460f, 34f));
-
-        // --- подсказка по управлению снизу
-        Text hint = CreateText((RectTransform)hudObject.transform, "Пробел — подача", 16, new Vector2(1400, 28), textProto, "serve_hint", TextAnchor.MiddleCenter);
-        hint.color = Color.white;
-        AddOutline(hint.gameObject);
-        Anchor(hint.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-            new Vector2(0f, 14f), new Vector2(1400f, 28f));
 
         // --- полоска заряда суперудара
         CreateSuperBar(hudObject);
@@ -986,21 +985,30 @@ public static class MenuSetup
         dimRect.offsetMax = Vector2.zero;
 
         var dim = dimObject.GetComponent<Image>();
-        dim.color = new Color(0f, 0f, 0f, 0.72f);
+        dim.color = new Color(0f, 0f, 0f, 0.65f);
         dim.raycastTarget = true;
 
         // содержимое
         RectTransform content = CreateContent(canvasObject.transform);
 
-        CreateText(content, "Пауза", 48, new Vector2(600, 70), textProto, "pause", TextAnchor.MiddleCenter);
+        Text pauseTitle = CreateText(content, "Пауза", 52, new Vector2(600, 76), textProto, "pause", TextAnchor.MiddleCenter);
+        pauseTitle.color = Color.white;
+        AddOutline(pauseTitle.gameObject);
 
         CreateButton(content, "resume", "Button \"Resume\"", ButtonSize, null, pause.Close);
         CreateButton(content, "settings", "Button \"Settings\"", ButtonSize, null, menu.OpenPauseSettings);
         CreateButton(content, "main_menu", "Button \"Main Menu\"", ButtonSize, null, menu.PauseToMainMenu);
 
-        CreateGap(content, 16);
-        CreateText(content, "Управление", 24, new Vector2(600, 34), textProto, "controls_title", TextAnchor.MiddleCenter);
-        CreateText(content, "Пробел — подача", 18, new Vector2(560, 170), textProto, "controls_text", TextAnchor.MiddleCenter);
+        CreateGap(content, 18);
+
+        Text controlsTitle = CreateText(content, "Управление", 28, new Vector2(600, 38), textProto, "controls_title", TextAnchor.MiddleCenter);
+        controlsTitle.color = Color.white;
+        AddOutline(controlsTitle.gameObject);
+
+        Text controlsText = CreateText(content, "Пробел — подача", 22, new Vector2(620, 210), textProto, "controls_text", TextAnchor.MiddleCenter);
+        controlsText.color = Color.white;
+        controlsText.lineSpacing = 1.15f;
+        AddOutline(controlsText.gameObject);
 
         ArrangeChildren(content, 12f);
 
@@ -1102,6 +1110,16 @@ public static class MenuSetup
         Log($"Шрифт: {(PixelFont != null ? PixelFont.name : "НЕ ЗАГРУЖЕН")}");
     }
 
+    /// <summary>Переводит все тексты внутри объекта в верхний регистр.</summary>
+    private static void UppercaseAllTexts(GameObject root)
+    {
+        if (root == null) return;
+
+        foreach (Text text in root.GetComponentsInChildren<Text>(true))
+            if (!string.IsNullOrEmpty(text.text))
+                text.text = text.text.ToUpperInvariant();
+    }
+
     /// <summary>Ставит пиксельный шрифт всем Text внутри объекта.</summary>
     private static void ApplyFontRecursive(Transform root)
     {
@@ -1198,7 +1216,7 @@ public static class MenuSetup
         text.horizontalOverflow = HorizontalWrapMode.Wrap;
         text.verticalOverflow = VerticalWrapMode.Overflow;
         text.raycastTarget = false;
-        text.text = content;
+        text.text = LanguageManager.Upper(content);
 
         if (!string.IsNullOrEmpty(key)) AddLocalized(text, key);
 
@@ -1221,7 +1239,7 @@ public static class MenuSetup
         if (localized == null) localized = text.gameObject.AddComponent<LocalizedText>();
         localized.key = key;
         EditorUtility.SetDirty(localized);
-        text.text = LanguageManager.Get(key);
+        text.text = LanguageManager.Upper(LanguageManager.Get(key));
     }
 
     private static void Wire(Button button, UnityAction action)

@@ -37,7 +37,7 @@ public class LocalizedText : MonoBehaviour
         if (label == null) label = GetComponent<Text>();
         if (label == null) return;
 
-        label.text = LanguageManager.Get(key);
+        label.text = LanguageManager.Upper(LanguageManager.Get(key));
     }
 
     /// <summary>Для строк с подстановкой (например, счёт).</summary>

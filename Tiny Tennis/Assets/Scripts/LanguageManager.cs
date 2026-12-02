@@ -41,6 +41,12 @@ public class LanguageManager : MonoBehaviour
         Changed?.Invoke();
     }
 
+    /// <summary>Пиксельный шрифт рисует строчные как мелкие капители — выводим всё заглавными.</summary>
+    public static string Upper(string text)
+    {
+        return string.IsNullOrEmpty(text) ? text : text.ToUpperInvariant();
+    }
+
     public static string Get(string key)
     {
         if (string.IsNullOrEmpty(key)) return string.Empty;
