@@ -34,6 +34,7 @@ public static class PlaySmokeTest
     private static bool playSeen;
     private static float playStartedAt;
     private static int waitUntilFrame;
+    private static float waitUntilTime;
     private static int captureIndex;
     private static string captureDir;
 
@@ -85,8 +86,8 @@ public static class PlaySmokeTest
 
         frames++;
 
-        // Ждём пару кадров, чтобы скриншот успел записаться
         if (frames < waitUntilFrame) return;
+        if ((float)EditorApplication.timeSinceStartup < waitUntilTime) return;
 
         // Даём сцене пару кадров на Awake/Start
         if (stage == 0 && frames < 10) return;
@@ -100,8 +101,10 @@ public static class PlaySmokeTest
                 case 2: StageLanguage(); break;
                 case 3: StageNavigate(); break;
                 case 4: StageChooseCharacter(); break;
-                case 5: StageAfterMatch(); break;
-                case 6: StageSecondMatch(); break;
+                case 5: StageScoreSet(); break;
+                case 6: StageAfterSet(); break;
+                case 7: StageAfterMatch(); break;
+                case 8: StageSecondMatch(); break;
                 default: return;
             }
         }
@@ -246,7 +249,17 @@ public static class PlaySmokeTest
         menu.OpenTournamentSP();
         Check(FindAny("TournamentPanelSP").activeSelf, "TournamentPanelSP открыт");
 
-        menu.OpenCharacterSelectSPTournament();
+        menu.OpenDifficultySPTournament();
+        GameObject difficultyPanel = FindAny("DifficultyPanel");
+        Check(difficultyPanel != null && difficultyPanel.activeSelf, "Панель сложности открыта");
+        if (difficultyPanel != null)
+        {
+            int buttons = 0;
+            foreach (Button b in difficultyPanel.GetComponentsInChildren<Button>(false)) buttons++;
+            Check(buttons >= 6, "Кнопок на панели сложности: " + buttons + " (5 уровней + назад)");
+        }
+
+        menu.ChooseDifficultyMedium();
         Check(FindAny("CharacterSelectPanel").activeSelf, "CharacterSelectPanel открыт");
 
         var select = UnityEngine.Object.FindFirstObjectByType<CharacterSelectScreen>();
@@ -369,30 +382,69 @@ public static class PlaySmokeTest
         Capture("match", includeWorld: true);
     }
 
-    private static void StageAfterMatch()
+    /// <summary>Набиваем 11 очков — сет должен закрыться.</summary>
+    private static void StageScoreSet()
     {
         stage = 6;
-        Log("--- stage: return to menu ---");
+        Log("--- stage: set scoring ---");
 
-        MainMenuManager.Instance.ReturnToMenu();
+        GameManager game = GameManager.Instance;
+        Check(game != null && game.MatchStarted, "Матч идёт");
 
-        Check(!GameManager.Instance.MatchStarted, "Матч остановлен");
-        Check(FindAny("MainMenu").activeSelf, "Меню снова показано");
-        Check(FindAny("MainMenuRoot").activeSelf, "Главное меню на экране");
+        for (int i = 0; i < 11; i++) game.ScorePoint(true);
+
+        Check(game.playerScore >= 11, "Очков набрано: " + game.playerScore);
+
+        // Ждём: 1.6 с на сообщение о сете + 0.8 с на новый сет
+        waitUntilTime = (float)EditorApplication.timeSinceStartup + 3.2f;
+    }
+
+    /// <summary>После первого сета: счёт сетов 1:0, очки сброшены, матч продолжается.</summary>
+    private static void StageAfterSet()
+    {
+        stage = 7;
+        Log("--- stage: after set ---");
+
+        GameManager game = GameManager.Instance;
+        Check(game != null && game.playerSets == 1, "Сет #1 за игроком: " + (game != null ? game.playerSets : -1));
+        Check(game != null && game.botSets == 0, "Сетов у бота: " + (game != null ? game.botSets : -1));
+        Check(game != null && game.playerScore + game.botScore <= 2,
+            "Очки нового сета считаются заново: " + (game != null ? game.playerScore + ":" + game.botScore : "?"));
+        Check(game != null && game.setsToWin == 2, "Матч до 2 сетов");
+        Check(game != null && game.MatchStarted, "Матч продолжается после сета");
+
+        // Добиваем второй сет — матч должен закончиться победой 2:0
+        if (game != null && game.MatchStarted)
+            for (int i = 0; i < 11; i++) game.ScorePoint(true);
+
+        waitUntilTime = (float)EditorApplication.timeSinceStartup + 6.5f;
+    }
+
+    private static void StageAfterMatch()
+    {
+        stage = 8;
+        Log("--- stage: match over ---");
+
+        GameManager game = GameManager.Instance;
+        Check(game != null && game.playerSets == 2, "Сетов у игрока: " + (game != null ? game.playerSets : -1));
+        Check(game != null && game.botSets == 0, "Сетов у бота: " + (game != null ? game.botSets : -1));
+        Check(game != null && !game.MatchStarted, "Матч завершён после двух сетов");
+        Check(FindAny("MainMenu").activeSelf, "Меню вернулось автоматически");
         Check(!FindAny("GameplayHUD").activeSelf, "HUD снова скрыт");
     }
 
     /// <summary>Второй матч после возврата в меню — проверка, что состояние не залипло.</summary>
     private static void StageSecondMatch()
     {
-        stage = 7;
+        stage = 9;
         Log("--- stage: second match ---");
 
         MainMenuManager menu = MainMenuManager.Instance;
         menu.OpenStartGame();
         menu.OpenSingleplayer();
         menu.OpenVersusSP();
-        menu.OpenCharacterSelectSPVersus();
+        menu.OpenDifficultySPVersus();
+        menu.ChooseDifficultyEasy();
 
         GameObject grid = FindAny("Grid");
         Button[] buttons = grid.GetComponentsInChildren<Button>(false); // только активные

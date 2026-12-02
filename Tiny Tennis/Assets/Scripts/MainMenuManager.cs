@@ -9,6 +9,7 @@ using UnityEngine.UI;
 ///   MainMenuRoot → StartGamePanel → SingleplayerPanel → StoryPanel
 ///                                                   → TournamentPanelSP / VersusPanelSP
 ///                                → MultiplayerPanel  → TournamentPanelMP / VersusPanelMP
+///   DifficultyPanel   (уровень сложности — для всех режимов, кроме Story)
 ///   CharacterSelectPanel (общий экран выбора персонажа)
 ///   SettingsPanel, PlaceholderPanel
 ///
@@ -34,6 +35,7 @@ public class MainMenuManager : MonoBehaviour
     [SerializeField] private GameObject versusPanelSP;
     [SerializeField] private GameObject tournamentPanelMP;
     [SerializeField] private GameObject versusPanelMP;
+    [SerializeField] private GameObject difficultyPanel;
     [SerializeField] private GameObject characterSelectPanel;
     [SerializeField] private GameObject settingsPanel;
     [SerializeField] private GameObject placeholderPanel;
@@ -45,7 +47,11 @@ public class MainMenuManager : MonoBehaviour
     private readonly Stack<GameObject> history = new Stack<GameObject>();
     private GameObject currentPanel;
 
+    private GameMode pendingMode = GameMode.SingleplayerVersus;
+    private Difficulty pendingDifficulty = Difficulty.Medium;
+
     public bool InMatch { get; private set; }
+    public Difficulty PendingDifficulty => pendingDifficulty;
 
     private void Awake()
     {
@@ -101,7 +107,41 @@ public class MainMenuManager : MonoBehaviour
         PushAndShow(placeholderPanel);
     }
 
-    // ============ выбор персонажа (значение = GameMode) ============
+    // ============ выбор сложности (значение = GameMode) ============
+
+    public void OpenDifficulty(int modeIndex)
+    {
+        if (difficultyPanel == null)
+        {
+            Debug.LogWarning("[MainMenu] Панель сложности не назначена");
+            return;
+        }
+
+        pendingMode = (GameMode)modeIndex;
+        PushAndShow(difficultyPanel);
+    }
+
+    public void OpenDifficultySPTournament() => OpenDifficulty((int)GameMode.SingleplayerTournament);
+    public void OpenDifficultySPVersus() => OpenDifficulty((int)GameMode.SingleplayerVersus);
+    public void OpenDifficultyMPTournament() => OpenDifficulty((int)GameMode.MultiplayerTournament);
+    public void OpenDifficultyMPVersus() => OpenDifficulty((int)GameMode.MultiplayerVersus);
+
+    /// <summary>Кнопки панели сложности вызывают этот метод.</summary>
+    public void ChooseDifficulty(int index)
+    {
+        pendingDifficulty = (Difficulty)Mathf.Clamp(index, 0, 4);
+        Debug.Log($"[MainMenu] Сложность: {pendingDifficulty}");
+
+        OpenCharacterSelect((int)pendingMode);
+    }
+
+    public void ChooseDifficultyBeginner() => ChooseDifficulty((int)Difficulty.Beginner);
+    public void ChooseDifficultyEasy() => ChooseDifficulty((int)Difficulty.Easy);
+    public void ChooseDifficultyMedium() => ChooseDifficulty((int)Difficulty.Medium);
+    public void ChooseDifficultyHard() => ChooseDifficulty((int)Difficulty.Hard);
+    public void ChooseDifficultyExtraHard() => ChooseDifficulty((int)Difficulty.ExtraHard);
+
+    // ============ выбор персонажа ============
 
     public void OpenCharacterSelect(int modeIndex)
     {
@@ -114,11 +154,6 @@ public class MainMenuManager : MonoBehaviour
         characterSelect.Open((GameMode)modeIndex);
         PushAndShow(characterSelectPanel);
     }
-
-    public void OpenCharacterSelectSPTournament() => OpenCharacterSelect((int)GameMode.SingleplayerTournament);
-    public void OpenCharacterSelectSPVersus() => OpenCharacterSelect((int)GameMode.SingleplayerVersus);
-    public void OpenCharacterSelectMPTournament() => OpenCharacterSelect((int)GameMode.MultiplayerTournament);
-    public void OpenCharacterSelectMPVersus() => OpenCharacterSelect((int)GameMode.MultiplayerVersus);
 
     /// <summary>Вызывается экраном выбора персонажа.</summary>
     public void OnCharacterChosen(GameMode mode, CharacterSkin skin)
@@ -157,7 +192,7 @@ public class MainMenuManager : MonoBehaviour
         if (hudRoot != null) hudRoot.SetActive(true);
 
         if (GameManager.Instance != null)
-            GameManager.Instance.StartMatch(playerSkin, botSkin);
+            GameManager.Instance.StartMatch(playerSkin, botSkin, pendingDifficulty);
         else
             Debug.LogError("[MainMenu] GameManager не найден на сцене");
     }
@@ -245,6 +280,7 @@ public class MainMenuManager : MonoBehaviour
         SetActive(versusPanelSP, false);
         SetActive(tournamentPanelMP, false);
         SetActive(versusPanelMP, false);
+        SetActive(difficultyPanel, false);
         SetActive(characterSelectPanel, false);
         SetActive(settingsPanel, false);
         SetActive(placeholderPanel, false);

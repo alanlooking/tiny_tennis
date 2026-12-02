@@ -47,6 +47,12 @@ public static class MenuSetup
     // Карточка персонажа на экране выбора
     private const string FramePath = "Assets/Sprites/ui/ava_frame.png";
     private const string FontPath = "Assets/webfontkit-BoldPixels/boldpixels.ttf";
+    private const string PlatePath = "Assets/Sprites/ui/btn_plate.png";
+    private const float PlateWidth = 300f;
+    private const float PlateHeight = 56f;
+    private const int PlateFont = 24;
+
+    private static Sprite PlateSprite;
 
     private static Font PixelFont;
     private const int GridColumns = 8;
@@ -141,6 +147,9 @@ public static class MenuSetup
         ConfigureButtonSprites();
         ConfigureBackgroundImporter();
         ConfigureSpriteImporter(FramePath);
+        ConfigureSpriteImporter(PlatePath);
+        PlateSprite = AssetDatabase.LoadAssetAtPath<Sprite>(PlatePath);
+        if (PlateSprite == null) Log("[WARN] не найдена плашка " + PlatePath);
         ConfigurePixelFont();
         Sprite backdropSprite = AssetDatabase.LoadAssetAtPath<Sprite>(BackgroundPath);
         if (backdropSprite == null) Log("[WARN] не найден фон " + BackgroundPath);
@@ -178,7 +187,7 @@ public static class MenuSetup
         foreach (string name in new[]
                  {
                      "MainMenuRoot", "StartGamePanel", "SingleplayerPanel", "MultiplayerPanel", "StoryPanel",
-                     "TournamentPanelSP", "VersusPanelSP", "TournamentPanelMP", "VersusPanelMP",
+                     "TournamentPanelSP", "VersusPanelSP", "TournamentPanelMP", "VersusPanelMP", "DifficultyPanel",
                      "CharacterSelectPanel", "PlaceholderPanel"
                  })
         {
@@ -235,10 +244,13 @@ public static class MenuSetup
         ArrangeChildren(mpContent, 14f);
 
         // ---- 10. Tournament / Versus SP+MP
-        BuildModePanel(panels["TournamentPanelSP"], "tournament", menu.OpenCharacterSelectSPTournament, buttonProto, textProto, menu);
-        BuildModePanel(panels["VersusPanelSP"], "versus", menu.OpenCharacterSelectSPVersus, buttonProto, textProto, menu);
-        BuildModePanel(panels["TournamentPanelMP"], "tournament", menu.OpenCharacterSelectMPTournament, buttonProto, textProto, menu);
-        BuildModePanel(panels["VersusPanelMP"], "versus", menu.OpenCharacterSelectMPVersus, buttonProto, textProto, menu);
+        BuildModePanel(panels["TournamentPanelSP"], "tournament", menu.OpenDifficultySPTournament, buttonProto, textProto, menu);
+        BuildModePanel(panels["VersusPanelSP"], "versus", menu.OpenDifficultySPVersus, buttonProto, textProto, menu);
+        BuildModePanel(panels["TournamentPanelMP"], "tournament", menu.OpenDifficultyMPTournament, buttonProto, textProto, menu);
+        BuildModePanel(panels["VersusPanelMP"], "versus", menu.OpenDifficultyMPVersus, buttonProto, textProto, menu);
+
+        // ---- 10.5 Сложность
+        BuildDifficultyPanel(panels["DifficultyPanel"], buttonProto, textProto, menu);
 
         // ---- 11. Placeholder
         RectTransform placeholderContent = CreateContent(panels["PlaceholderPanel"].transform);
@@ -344,6 +356,78 @@ public static class MenuSetup
     /// Карточка персонажа: тёмная подложка, портрет внутри рамки ava_frame и подпись снизу.
     /// Собирается с нуля — клонирование кнопок оставляло лишние RawImage и белые квадраты.
     /// </summary>
+    /// <summary>Панель выбора сложности: 5 уровней + назад.</summary>
+    private static void BuildDifficultyPanel(GameObject panel, GameObject buttonProto, Text textProto, MainMenuManager menu)
+    {
+        RectTransform content = CreateContent(panel.transform);
+
+        CreateText(content, "Сложность", 34, new Vector2(600, 60), textProto, "difficulty", TextAnchor.MiddleCenter);
+        CreateGap(content, 8);
+
+        CreatePlateButton(content, "difficulty_beginner", "Button \"Beginner\"", menu.ChooseDifficultyBeginner);
+        CreatePlateButton(content, "difficulty_easy", "Button \"Easy\"", menu.ChooseDifficultyEasy);
+        CreatePlateButton(content, "difficulty_medium", "Button \"Medium\"", menu.ChooseDifficultyMedium);
+        CreatePlateButton(content, "difficulty_hard", "Button \"Hard\"", menu.ChooseDifficultyHard);
+        CreatePlateButton(content, "difficulty_extra", "Button \"Extra Hard\"", menu.ChooseDifficultyExtraHard);
+
+        CreateGap(content, 8);
+        CreateButton(content, "back", "Button \"Back\"", SmallButtonSize, buttonProto, menu.GoBack);
+
+        ArrangeChildren(content, 10f);
+    }
+
+    /// <summary>Кнопка-плашка с текстом (используется для сложности).</summary>
+    private static Button CreatePlateButton(RectTransform parent, string labelKey, string name, UnityAction onClick)
+    {
+        var buttonObject = new GameObject(name,
+            typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
+        buttonObject.transform.SetParent(parent, false);
+
+        var rect = (RectTransform)buttonObject.transform;
+        rect.anchorMin = new Vector2(0.5f, 0.5f);
+        rect.anchorMax = new Vector2(0.5f, 0.5f);
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.sizeDelta = new Vector2(PlateWidth, PlateHeight);
+
+        var background = buttonObject.GetComponent<Image>();
+        background.sprite = PlateSprite;
+        background.type = Image.Type.Simple;
+        background.preserveAspect = false;
+        background.color = Color.white;
+        background.raycastTarget = true;
+
+        var labelObject = new GameObject("Text", typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
+        labelObject.transform.SetParent(buttonObject.transform, false);
+        var labelRect = (RectTransform)labelObject.transform;
+        labelRect.anchorMin = Vector2.zero;
+        labelRect.anchorMax = Vector2.one;
+        labelRect.offsetMin = new Vector2(6f, 6f);
+        labelRect.offsetMax = new Vector2(-6f, -10f);
+
+        var label = labelObject.GetComponent<Text>();
+        label.font = PixelFont != null ? PixelFont : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        label.fontSize = PlateFont;
+        label.alignment = TextAnchor.MiddleCenter;
+        label.resizeTextForBestFit = false;
+        label.horizontalOverflow = HorizontalWrapMode.Wrap;
+        label.verticalOverflow = VerticalWrapMode.Truncate;
+        label.raycastTarget = false;
+        label.color = MenuTextColor;
+        label.text = LanguageManager.Get(labelKey);
+        AddLocalized(label, labelKey);
+
+        var button = buttonObject.GetComponent<Button>();
+        button.targetGraphic = background;
+        ApplyButtonColors(button,
+            Color.white,
+            new Color(0.90f, 0.92f, 1.00f),
+            new Color(0.78f, 0.80f, 0.90f),
+            Color.white);
+
+        Wire(button, onClick);
+        return button;
+    }
+
     private static GameObject CreateSkinButtonTemplate(RectTransform parent, Text textProto)
     {
         var root = new GameObject("SkinButtonTemplate",
@@ -685,6 +769,7 @@ public static class MenuSetup
         SetRef(menu, "versusPanelSP", panels["VersusPanelSP"]);
         SetRef(menu, "tournamentPanelMP", panels["TournamentPanelMP"]);
         SetRef(menu, "versusPanelMP", panels["VersusPanelMP"]);
+        SetRef(menu, "difficultyPanel", panels["DifficultyPanel"]);
         SetRef(menu, "characterSelectPanel", panels["CharacterSelectPanel"]);
         SetRef(menu, "settingsPanel", panels["SettingsPanel"]);
         SetRef(menu, "placeholderPanel", panels["PlaceholderPanel"]);

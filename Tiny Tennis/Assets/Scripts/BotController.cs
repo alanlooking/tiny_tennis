@@ -174,6 +174,16 @@ public class BotController : MonoBehaviour
         return Random.value <= spinChance ? HitType.Alternate : HitType.Primary;
     }
 
+    /// <summary>Применить пресет сложности (вызывается из GameManager).</summary>
+    public void ApplyDifficulty(DifficultyPreset preset)
+    {
+        speed = preset.Speed;
+        reactionDelay = preset.ReactionDelay;
+        aimError = preset.AimError;
+        spinReading = preset.SpinReading;
+        spinChance = preset.SpinChance;
+    }
+
     public void ResetPosition()
     {
         rb.position = new Vector2(defaultX, targetY);
