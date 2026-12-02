@@ -42,6 +42,7 @@ public class MainMenuManager : MonoBehaviour
 
     [Header("Компоненты")]
     [SerializeField] private CharacterSelectScreen characterSelect;
+    [SerializeField] private PauseMenu pauseMenu;
     [SerializeField] private Text placeholderText;
 
     private readonly Stack<GameObject> history = new Stack<GameObject>();
@@ -50,6 +51,7 @@ public class MainMenuManager : MonoBehaviour
     private GameMode pendingMode = GameMode.SingleplayerVersus;
     private Difficulty pendingDifficulty = Difficulty.Medium;
     private CharacterSkin pendingSkin;
+    private bool pauseSettings;
 
     public bool InMatch { get; private set; }
     public Difficulty PendingDifficulty => pendingDifficulty;
@@ -79,8 +81,28 @@ public class MainMenuManager : MonoBehaviour
     {
         if (!Input.GetKeyDown(KeyCode.Escape)) return;
 
-        if (InMatch) ReturnToMenu();
-        else GoBack();
+        // Настройки, открытые из паузы: Esc = назад в паузу
+        if (pauseSettings)
+        {
+            GoBack();
+            return;
+        }
+
+        if (InMatch)
+        {
+            if (pauseMenu == null)
+            {
+                ReturnToMenu();
+                return;
+            }
+
+            if (pauseMenu.IsOpen) pauseMenu.Close();
+            else pauseMenu.Open();
+
+            return;
+        }
+
+        GoBack();
     }
 
     // ======================= навигация вперёд =======================
@@ -188,6 +210,9 @@ public class MainMenuManager : MonoBehaviour
         InMatch = true;
         history.Clear();
 
+        if (pauseMenu != null) pauseMenu.Close();
+        Time.timeScale = 1f;
+
         if (menuRoot != null) menuRoot.SetActive(false);
         if (hudRoot != null) hudRoot.SetActive(true);
 
@@ -218,6 +243,10 @@ public class MainMenuManager : MonoBehaviour
     {
         InMatch = false;
 
+        pauseSettings = false;
+        if (pauseMenu != null) pauseMenu.Close();
+        Time.timeScale = 1f;
+
         if (GameManager.Instance != null) GameManager.Instance.StopMatch();
 
         if (menuRoot != null) menuRoot.SetActive(true);
@@ -227,10 +256,42 @@ public class MainMenuManager : MonoBehaviour
         ShowOnly(rootPanel);
     }
 
+    // ======================= пауза =======================
+
+    /// <summary>Настройки из паузы: время остаётся остановленным.</summary>
+    public void OpenPauseSettings()
+    {
+        pauseSettings = true;
+
+        if (pauseMenu != null) pauseMenu.Hide();
+        if (menuRoot != null) menuRoot.SetActive(true);
+
+        ShowOnly(settingsPanel);
+    }
+
+    /// <summary>Из паузы — в главное меню, время возобновляется.</summary>
+    public void PauseToMainMenu()
+    {
+        pauseSettings = false;
+        if (pauseMenu != null) pauseMenu.Close();
+
+        ReturnToMenu();
+    }
+
     // ======================= назад / выход =======================
 
     public void GoBack()
     {
+        if (pauseSettings)
+        {
+            pauseSettings = false;
+
+            if (menuRoot != null) menuRoot.SetActive(false);
+            if (pauseMenu != null) pauseMenu.Show();
+
+            return;
+        }
+
         if (characterSelectPanel != null && currentPanel == characterSelectPanel && characterSelect != null)
             characterSelect.Close();
 

@@ -77,6 +77,11 @@ public class LanguageManager : MonoBehaviour
                 case "serve_player": return "Подача: вы";
                 case "serve_bot": return "Подача: соперник";
                 case "rally": return "Ударов в розыгрыше: ";
+                case "pause": return "Пауза";
+                case "resume": return "Продолжить";
+                case "main_menu": return "Главное меню";
+                case "controls_title": return "Управление";
+                case "controls_text": return "Пробел — подача\n1 — прямой удар\n2 — кручёный удар\nE — суперудар (когда полоска заряжена)\nEsc — пауза / назад";
                 case "difficulty": return "Сложность";
                 case "difficulty_beginner": return "Начинающий";
                 case "difficulty_easy": return "Лёгкий";
@@ -122,6 +127,11 @@ public class LanguageManager : MonoBehaviour
             case "serve_player": return "Serve: you";
             case "serve_bot": return "Serve: opponent";
             case "rally": return "Hits in rally: ";
+            case "pause": return "Paused";
+            case "resume": return "Resume";
+            case "main_menu": return "Main Menu";
+            case "controls_title": return "Controls";
+            case "controls_text": return "Space — serve\n1 — straight hit\n2 — spin hit\nE — super shot (when bar is full)\nEsc — pause / back";
             case "difficulty": return "Difficulty";
             case "difficulty_beginner": return "Beginner";
             case "difficulty_easy": return "Easy";

@@ -106,6 +106,9 @@ public class Ball : MonoBehaviour
     {
         if (isRoundEnding) return;
 
+        // Пауза: время стоит, но Update продолжает идти — ввод игнорируем
+        if (Time.timeScale <= 0f) return;
+
         // 1. Подача (Space) — анимация выбирается случайно
         if (!isServed)
         {

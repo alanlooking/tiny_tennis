@@ -229,8 +229,8 @@ public static class MenuSetup
         // ---- 7. Singleplayer
         RectTransform spContent = CreateContent(panels["SingleplayerPanel"].transform);
         CreateButton(spContent, "story", "Button \"Story\"", ButtonSize, buttonProto, menu.OpenStory);
-        CreateButton(spContent, "tournament", "Button \"Tournament\"", ButtonSize, buttonProto, menu.OpenTournamentSP);
-        CreateButton(spContent, "versus", "Button \"Versus\"", ButtonSize, buttonProto, menu.OpenVersusSP);
+        CreateButton(spContent, "tournament", "Button \"Tournament\"", ButtonSize, buttonProto, menu.OpenCharacterSelectSPTournament);
+        CreateButton(spContent, "versus", "Button \"Versus\"", ButtonSize, buttonProto, menu.OpenCharacterSelectSPVersus);
         CreateButton(spContent, "back", "Button \"Back\"", SmallButtonSize, buttonProto, menu.GoBack);
         ArrangeChildren(spContent, 14f);
 
@@ -243,8 +243,8 @@ public static class MenuSetup
 
         // ---- 9. Multiplayer
         RectTransform mpContent = CreateContent(panels["MultiplayerPanel"].transform);
-        CreateButton(mpContent, "tournament", "Button \"Tournament\"", ButtonSize, buttonProto, menu.OpenTournamentMP);
-        CreateButton(mpContent, "versus", "Button \"Versus\"", ButtonSize, buttonProto, menu.OpenVersusMP);
+        CreateButton(mpContent, "tournament", "Button \"Tournament\"", ButtonSize, buttonProto, menu.OpenCharacterSelectMPTournament);
+        CreateButton(mpContent, "versus", "Button \"Versus\"", ButtonSize, buttonProto, menu.OpenCharacterSelectMPVersus);
         CreateButton(mpContent, "back", "Button \"Back\"", SmallButtonSize, buttonProto, menu.GoBack);
         ArrangeChildren(mpContent, 14f);
 
@@ -292,6 +292,10 @@ public static class MenuSetup
         {
             Log("[WARN] камера не найдена — фон игры не изменён");
         }
+
+        // ---- 14.7 меню паузы
+        PauseMenu pauseMenu = BuildPauseMenu(canvasObject, textProto, menu);
+        SetRef(menu, "pauseMenu", pauseMenu);
 
         // ---- 15. ссылки
         WireManager(menu, settings, canvasObject, hudObject, panels, select, placeholderText, gameManager, serveText);
@@ -757,11 +761,11 @@ public static class MenuSetup
         barObject.transform.SetParent(hudObject.transform, false);
 
         var barRect = (RectTransform)barObject.transform;
-        barRect.anchorMin = new Vector2(0.5f, 0f);
-        barRect.anchorMax = new Vector2(0.5f, 0f);
-        barRect.pivot = new Vector2(0.5f, 0f);
-        barRect.sizeDelta = new Vector2(620f, 26f);
-        barRect.anchoredPosition = new Vector2(0f, 52f);
+        barRect.anchorMin = new Vector2(1f, 0f);
+        barRect.anchorMax = new Vector2(1f, 0f);
+        barRect.pivot = new Vector2(1f, 0f);
+        barRect.sizeDelta = new Vector2(200f, 14f);
+        barRect.anchoredPosition = new Vector2(-24f, 18f);
 
         var bgObject = new GameObject("Background", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
         bgObject.transform.SetParent(barObject.transform, false);
@@ -781,8 +785,8 @@ public static class MenuSetup
         var fillRect = (RectTransform)fillObject.transform;
         fillRect.anchorMin = Vector2.zero;
         fillRect.anchorMax = Vector2.one;
-        fillRect.offsetMin = new Vector2(3f, 3f);
-        fillRect.offsetMax = new Vector2(-3f, -3f);
+        fillRect.offsetMin = new Vector2(2f, 2f);
+        fillRect.offsetMax = new Vector2(-2f, -2f);
 
         var fill = fillObject.GetComponent<Image>();
         fill.sprite = SuperFillSprite;
@@ -948,6 +952,60 @@ public static class MenuSetup
         element.minHeight = height;
         element.preferredHeight = height;
         ((RectTransform)gap.transform).sizeDelta = new Vector2(0, height);
+    }
+
+    /// <summary>Отдельный Canvas паузы: затемнение, кнопки и памятка по управлению.</summary>
+    private static PauseMenu BuildPauseMenu(GameObject menuCanvas, Text textProto, MainMenuManager menu)
+    {
+        var canvasObject = new GameObject("PauseMenu",
+            typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+
+        var canvas = canvasObject.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 100;
+
+        var sourceScaler = menuCanvas.GetComponent<CanvasScaler>();
+        var scaler = canvasObject.GetComponent<CanvasScaler>();
+        if (sourceScaler != null)
+        {
+            scaler.uiScaleMode = sourceScaler.uiScaleMode;
+            scaler.referenceResolution = sourceScaler.referenceResolution;
+            scaler.screenMatchMode = sourceScaler.screenMatchMode;
+            scaler.matchWidthOrHeight = sourceScaler.matchWidthOrHeight;
+        }
+
+        var pause = canvasObject.AddComponent<PauseMenu>();
+
+        // затемнение
+        var dimObject = new GameObject("Dim", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+        dimObject.transform.SetParent(canvasObject.transform, false);
+        var dimRect = (RectTransform)dimObject.transform;
+        dimRect.anchorMin = Vector2.zero;
+        dimRect.anchorMax = Vector2.one;
+        dimRect.offsetMin = Vector2.zero;
+        dimRect.offsetMax = Vector2.zero;
+
+        var dim = dimObject.GetComponent<Image>();
+        dim.color = new Color(0f, 0f, 0f, 0.72f);
+        dim.raycastTarget = true;
+
+        // содержимое
+        RectTransform content = CreateContent(canvasObject.transform);
+
+        CreateText(content, "Пауза", 48, new Vector2(600, 70), textProto, "pause", TextAnchor.MiddleCenter);
+
+        CreateButton(content, "resume", "Button \"Resume\"", ButtonSize, null, pause.Close);
+        CreateButton(content, "settings", "Button \"Settings\"", ButtonSize, null, menu.OpenPauseSettings);
+        CreateButton(content, "main_menu", "Button \"Main Menu\"", ButtonSize, null, menu.PauseToMainMenu);
+
+        CreateGap(content, 16);
+        CreateText(content, "Управление", 24, new Vector2(600, 34), textProto, "controls_title", TextAnchor.MiddleCenter);
+        CreateText(content, "Пробел — подача", 18, new Vector2(560, 170), textProto, "controls_text", TextAnchor.MiddleCenter);
+
+        ArrangeChildren(content, 12f);
+
+        canvasObject.SetActive(false);
+        return pause;
     }
 
     private static Button CreateButton(RectTransform parent, string key, string name, Vector2 size, GameObject buttonProto, UnityAction onClick)

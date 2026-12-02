@@ -250,7 +250,8 @@ public static class PlaySmokeTest
         Check(FindAny("TournamentPanelSP").activeSelf, "TournamentPanelSP открыт");
 
         menu.OpenCharacterSelectSPTournament();
-        Check(FindAny("CharacterSelectPanel").activeSelf, "CharacterSelectPanel открыт");
+        Check(FindAny("CharacterSelectPanel").activeSelf, "CharacterSelectPanel открыт сразу после режима");
+        Check(!FindAny("TournamentPanelSP").activeSelf, "Промежуточный экран режима пропущен");
 
         var select = UnityEngine.Object.FindFirstObjectByType<CharacterSelectScreen>();
         Check(select != null, "CharacterSelectScreen найден");
@@ -391,6 +392,32 @@ public static class PlaySmokeTest
         Ball ball = UnityEngine.Object.FindFirstObjectByType<Ball>();
         Check(ball != null && ball.SuperChargeNeeded == 5, "Суперудар заряжается за 5 ударов");
         Check(ball != null && ball.SuperCharge == 0, "Заряд на старте матча пуст");
+
+        // Полоска стала компактной (как healthbar)
+        GameObject bar = FindAny("SuperBar");
+        if (bar != null)
+        {
+            var barRect = (RectTransform)bar.transform;
+            Check(barRect.rect.width <= 260f && barRect.rect.height <= 20f,
+                "Полоска суперудара компактная: " + barRect.rect.width + "x" + barRect.rect.height);
+            Check(barRect.anchorMin.x >= 0.99f && barRect.anchorMin.y <= 0.01f,
+                "Полоска в правом нижнем углу");
+        }
+
+        // Пауза: время останавливается и возобновляется
+        var pauseMenu = UnityEngine.Object.FindFirstObjectByType<PauseMenu>(FindObjectsInactive.Include);
+        Check(pauseMenu != null, "Меню паузы найдено");
+        if (pauseMenu != null)
+        {
+            pauseMenu.Open();
+            Check(Mathf.Approximately(Time.timeScale, 0f), "Пауза останавливает время");
+            GameObject pauseCanvas = FindAny("PauseMenu");
+            Check(pauseCanvas != null && pauseCanvas.activeSelf, "Панель паузы показана");
+            Check(pauseCanvas != null && pauseCanvas.transform.Find("Content") != null, "У паузы есть содержимое");
+
+            pauseMenu.Close();
+            Check(Mathf.Approximately(Time.timeScale, 1f), "Время возобновляется после паузы");
+        }
 
         var player = UnityEngine.Object.FindFirstObjectByType<PlayerController>();
         var bot = UnityEngine.Object.FindFirstObjectByType<BotController>();
