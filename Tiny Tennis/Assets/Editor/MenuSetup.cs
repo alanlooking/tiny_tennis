@@ -212,7 +212,7 @@ public static class MenuSetup
 
         // ---- 5. главное меню
         RectTransform rootContent = CreateContent(panels["MainMenuRoot"].transform);
-        Text gameTitle = CreateText(rootContent, "TINY TENNIS", 56, new Vector2(760, 90), textProto, "title", TextAnchor.MiddleCenter);
+        Text gameTitle = CreateText(rootContent, "TINY TENNIS", 168, new Vector2(1700, 230), textProto, "title", TextAnchor.MiddleCenter);
         gameTitle.color = Color.white;
         AddOutline(gameTitle.gameObject);
         CreateGap(rootContent, 24);
@@ -718,13 +718,13 @@ public static class MenuSetup
         if (score != null)
         {
             Text scoreText = score.GetComponent<Text>();
-            scoreText.fontSize = 48;
+            scoreText.fontSize = 96;
             scoreText.alignment = TextAnchor.MiddleRight;
             scoreText.color = Color.white;
             if (PixelFont != null) scoreText.font = PixelFont;
             AddOutline(scoreText.gameObject);
             Anchor((RectTransform)score, new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-28f, -18f), new Vector2(460f, 72f));
+                new Vector2(-28f, -14f), new Vector2(820f, 150f));
         }
 
         if (rally != null)
@@ -763,8 +763,8 @@ public static class MenuSetup
         barRect.anchorMin = new Vector2(1f, 0f);
         barRect.anchorMax = new Vector2(1f, 0f);
         barRect.pivot = new Vector2(1f, 0f);
-        barRect.sizeDelta = new Vector2(200f, 14f);
-        barRect.anchoredPosition = new Vector2(-24f, 18f);
+        barRect.sizeDelta = new Vector2(400f, 28f);
+        barRect.anchoredPosition = new Vector2(-28f, 20f);
 
         var bgObject = new GameObject("Background", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
         bgObject.transform.SetParent(barObject.transform, false);
@@ -784,8 +784,8 @@ public static class MenuSetup
         var fillRect = (RectTransform)fillObject.transform;
         fillRect.anchorMin = Vector2.zero;
         fillRect.anchorMax = Vector2.one;
-        fillRect.offsetMin = new Vector2(2f, 2f);
-        fillRect.offsetMax = new Vector2(-2f, -2f);
+        fillRect.offsetMin = new Vector2(3f, 3f);
+        fillRect.offsetMax = new Vector2(-3f, -3f);
 
         var fill = fillObject.GetComponent<Image>();
         fill.sprite = SuperFillSprite;

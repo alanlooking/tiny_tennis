@@ -408,8 +408,8 @@ public static class PlaySmokeTest
         if (bar != null)
         {
             var barRect = (RectTransform)bar.transform;
-            Check(barRect.rect.width <= 260f && barRect.rect.height <= 20f,
-                "Полоска суперудара компактная: " + barRect.rect.width + "x" + barRect.rect.height);
+            Check(barRect.rect.width <= 420f && barRect.rect.height <= 32f,
+                "Полоска суперудара: " + barRect.rect.width + "x" + barRect.rect.height);
             Check(barRect.anchorMin.x >= 0.99f && barRect.anchorMin.y <= 0.01f,
                 "Полоска в правом нижнем углу");
         }
