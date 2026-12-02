@@ -77,7 +77,7 @@ public class LanguageManager : MonoBehaviour
                 case "coming_soon": return "В разработке";
                 case "choose_character": return "Выберите персонажа";
                 case "opponent": return "Соперник: ";
-                case "serve_hint": return "Пробел — подача  ·  1 — удар  ·  2 — кручёный  ·  E — суперудар  ·  Esc — меню";
+                case "serve_hint": return "Пробел — подача  ·  1 — удар  ·  2 — кручёный  ·  3 — суперудар  ·  Esc — меню";
                 case "player_won": return "Вы победили!";
                 case "bot_won": return "Вы проиграли";
                 case "serve_player": return "Подача: вы";
@@ -87,7 +87,7 @@ public class LanguageManager : MonoBehaviour
                 case "resume": return "Продолжить";
                 case "main_menu": return "Главное меню";
                 case "controls_title": return "Управление";
-                case "controls_text": return "Пробел — подача\n1 — прямой удар\n2 — кручёный удар\nE — суперудар (когда полоска заряжена)\nEsc — пауза / назад";
+                case "controls_text": return "Пробел — подача\n1 — прямой удар\n2 — кручёный удар\n3 — суперудар (когда полоска заряжена)\nEsc — пауза / назад";
                 case "difficulty": return "Сложность";
                 case "difficulty_beginner": return "Начинающий";
                 case "difficulty_easy": return "Лёгкий";
@@ -127,7 +127,7 @@ public class LanguageManager : MonoBehaviour
             case "coming_soon": return "Coming soon";
             case "choose_character": return "Choose your character";
             case "opponent": return "Opponent: ";
-            case "serve_hint": return "Space — serve  ·  1 — hit  ·  2 — spin  ·  E — super shot  ·  Esc — menu";
+            case "serve_hint": return "Space — serve  ·  1 — hit  ·  2 — spin  ·  3 — super shot  ·  Esc — menu";
             case "player_won": return "You win!";
             case "bot_won": return "You lose";
             case "serve_player": return "Serve: you";
@@ -137,7 +137,7 @@ public class LanguageManager : MonoBehaviour
             case "resume": return "Resume";
             case "main_menu": return "Main Menu";
             case "controls_title": return "Controls";
-            case "controls_text": return "Space — serve\n1 — straight hit\n2 — spin hit\nE — super shot (when bar is full)\nEsc — pause / back";
+            case "controls_text": return "Space — serve\n1 — straight hit\n2 — spin hit\n3 — super shot (when bar is full)\nEsc — pause / back";
             case "difficulty": return "Difficulty";
             case "difficulty_beginner": return "Beginner";
             case "difficulty_easy": return "Easy";

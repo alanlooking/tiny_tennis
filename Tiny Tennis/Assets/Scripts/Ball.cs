@@ -48,8 +48,6 @@ public class Ball : MonoBehaviour
     [SerializeField] private Difficulty botBlockFrom = Difficulty.Medium;
     [Tooltip("С этого уровня сложности бот сам бьёт суперудар")]
     [SerializeField] private Difficulty botSuperFrom = Difficulty.Hard;
-    [Tooltip("Шанс суперудара у бота")]
-    [SerializeField, Range(0f, 1f)] private float botSuperChance = 0.35f;
     [SerializeField] private Color superColor = new Color(0.35f, 0.9f, 1f, 1f);
 
     // События для анимаций ракеток
@@ -69,6 +67,7 @@ public class Ball : MonoBehaviour
     private float spin;         // Текущая закрутка: 0 = мяч летит прямо
     private int hitsInRally;    // Счётчик ударов в текущем розыгрыше
     private int superCharge;    // Заряд суперудара игрока
+    private int botCharge;      // Заряд суперудара бота (те же 5 ударов)
 
     private bool isServed = false;
     private bool isPlayerServing = true;
@@ -89,6 +88,8 @@ public class Ball : MonoBehaviour
     public bool IsSuperShot => isSuperShot;
 
     public int SuperCharge => superCharge;
+    public int BotCharge => botCharge;
+    public bool IsBotSuperReady => botCharge >= superChargeNeeded;
     public int SuperChargeNeeded => superChargeNeeded;
     public bool IsSuperReady => isServed && !isRoundEnding && superCharge >= superChargeNeeded;
 
@@ -131,7 +132,7 @@ public class Ball : MonoBehaviour
             if (distanceToPlayer <= playerHitRadius)
             {
                 // Суперудар — отдельная клавиша E, доступен только с полным зарядом
-                if (IsSuperReady && Input.GetKeyDown(KeyCode.E))
+                if (IsSuperReady && (Input.GetKeyDown(KeyCode.Alpha3) || Input.GetKeyDown(KeyCode.Keypad3)))
                 {
                     HitBallToCourt(true, HitType.Primary, isSuper: true, isServe: false);
                 }
@@ -164,7 +165,9 @@ public class Ball : MonoBehaviour
                 else
                 {
                     HitType botHitType = (bot != null) ? bot.ChooseHitType() : HitType.Primary;
-                    bool botSuper = CanBotHitSuper() && UnityEngine.Random.value <= botSuperChance;
+
+                    // Те же правила, что у игрока: 5 своих ударов → суперудар
+                    bool botSuper = CanBotHitSuper() && IsBotSuperReady;
                     HitBallToCourt(false, botHitType, isSuper: botSuper, isServe: false);
                 }
             }
@@ -328,8 +331,18 @@ public class Ball : MonoBehaviour
         // Заряд суперудара: игрок копит обычными ударами, супер тратит всё
         if (!isServe)
         {
-            if (isSuper && headingToBot) SetSuperCharge(0);
-            else if (headingToBot) SetSuperCharge(superCharge + 1);
+            if (headingToBot)
+            {
+                // Игрок: копит обычными ударами, супер тратит весь заряд
+                if (isSuper) SetSuperCharge(0);
+                else SetSuperCharge(superCharge + 1);
+            }
+            else
+            {
+                // Бот: та же механика — 5 ударов, затем супер
+                if (isSuper) botCharge = 0;
+                else botCharge = Mathf.Min(botCharge + 1, superChargeNeeded);
+            }
         }
 
         // Game feel: камера, трейл и UI узнают об ударе
@@ -348,6 +361,7 @@ public class Ball : MonoBehaviour
     public void ResetSuperCharge()
     {
         SetSuperCharge(0);
+        botCharge = 0;
     }
 
     private void SetSuperCharge(int value)

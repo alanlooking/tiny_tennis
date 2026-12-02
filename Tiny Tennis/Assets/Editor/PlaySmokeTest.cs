@@ -157,6 +157,18 @@ public static class PlaySmokeTest
         Check(raw != null && raw.uvRect == new Rect(0f, 0f, 1f, 1f), $"{name}: RawImage на всю текстуру");
     }
 
+    /// <summary>Экранный прямоугольник элемента HUD.</summary>
+    private static Rect ScreenRectOf(Transform root, string name)
+    {
+        Transform target = root.Find(name);
+        if (target == null) return new Rect(0f, 0f, 0f, 0f);
+
+        var rectTransform = (RectTransform)target;
+        var corners = new Vector3[4];
+        rectTransform.GetWorldCorners(corners);
+        return Rect.MinMaxRect(corners[0].x, corners[0].y, corners[2].x, corners[2].y);
+    }
+
     private static void StageSettings()
     {
         stage = 2;
@@ -325,6 +337,27 @@ public static class PlaySmokeTest
             }
 
             Check(notUpper == 0, "Весь текст в верхнем регистре, исключений: " + notUpper + " " + offenders);
+
+            GameObject titleObject = null;
+            foreach (Text text in allTexts)
+                if (text.text == "TINY TENNIS") { titleObject = text.gameObject; break; }
+
+            Check(titleObject != null && titleObject.GetComponent<LetterSpacing>() != null,
+                "У заголовка увеличен интервал между буквами");
+
+            if (titleObject != null)
+            {
+                var effects = titleObject.GetComponents<BaseMeshEffect>();
+                int spacingIndex = -1, outlineIndex = -1;
+                for (int i = 0; i < effects.Length; i++)
+                {
+                    if (effects[i] is LetterSpacing) spacingIndex = i;
+                    if (effects[i] is Outline) outlineIndex = i;
+                }
+
+                Check(spacingIndex >= 0 && outlineIndex >= 0 && spacingIndex < outlineIndex,
+                    "Интервал применяется до обводки (порядок: " + spacingIndex + " < " + outlineIndex + ")");
+            }
         }
         if (grid != null)
         {
@@ -388,6 +421,18 @@ public static class PlaySmokeTest
             Check(scoreObject != null && scoreObject.GetComponent<Outline>() != null,
                 "У счёта есть обводка");
 
+            // Тексты справа не должны налезать друг на друга
+            Rect scoreRect = ScreenRectOf(hudObject.transform, "ScoreText");
+            Rect setsRect = ScreenRectOf(hudObject.transform, "TT_SetsText");
+            Rect rallyRect = ScreenRectOf(hudObject.transform, "RallyText");
+            Rect serveRect = ScreenRectOf(hudObject.transform, "TT_ServeText");
+
+            Check(setsRect.width > 0f, "Счётчик сетов есть на HUD");
+            Check(!scoreRect.Overlaps(setsRect), "Счёт и счёт сетов не пересекаются");
+            Check(!setsRect.Overlaps(rallyRect), "Счёт сетов и удары не пересекаются");
+            Check(!rallyRect.Overlaps(serveRect), "Счётчик ударов и подача не пересекаются");
+            Check(setsRect.yMax <= scoreRect.yMin + 2f, "Счёт сетов под счётом очков");
+
             GameObject barObject = FindAny("SuperBar");
             Check(barObject != null, "Полоска суперудара есть");
             if (barObject != null)
@@ -402,6 +447,7 @@ public static class PlaySmokeTest
         Ball ball = UnityEngine.Object.FindFirstObjectByType<Ball>();
         Check(ball != null && ball.SuperChargeNeeded == 5, "Суперудар заряжается за 5 ударов");
         Check(ball != null && ball.SuperCharge == 0, "Заряд на старте матча пуст");
+        Check(ball != null && ball.BotCharge == 0 && !ball.IsBotSuperReady, "Заряд суперудара бота с нуля");
 
         // Полоска стала компактной (как healthbar)
         GameObject bar = FindAny("SuperBar");

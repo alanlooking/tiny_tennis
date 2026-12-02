@@ -127,6 +127,10 @@ public static class MenuSetup
         GameObject hudObject = FindAny("GameplayHUD");
         if (hudObject == null) throw new Exception("Не найден Canvas 'GameplayHUD'");
 
+        // UI должен тянуться под любое разрешение, а не жить в пикселях 800x600
+        ConfigureCanvasScaler(canvasObject);
+        ConfigureCanvasScaler(hudObject);
+
         MainMenuManager menu = UnityEngine.Object.FindFirstObjectByType<MainMenuManager>();
         SettingsManager settings = UnityEngine.Object.FindFirstObjectByType<SettingsManager>();
         GameManager gameManager = UnityEngine.Object.FindFirstObjectByType<GameManager>();
@@ -214,7 +218,11 @@ public static class MenuSetup
         RectTransform rootContent = CreateContent(panels["MainMenuRoot"].transform);
         Text gameTitle = CreateText(rootContent, "TINY TENNIS", 168, new Vector2(1700, 230), textProto, "title", TextAnchor.MiddleCenter);
         gameTitle.color = Color.white;
-        AddOutline(gameTitle.gameObject);
+
+        // Важно: сначала межбуквенный сдвиг, потом обводка —
+        // иначе Outline размножит вершины и текст «уедет» от обводки
+        gameTitle.gameObject.AddComponent<LetterSpacing>();
+        AddOutline(gameTitle.gameObject, null, 6f);
         CreateGap(rootContent, 24);
         CreateButton(rootContent, "start_game", "Button \"Start Game\"", ButtonSize, buttonProto, menu.OpenStartGame);
         CreateButton(rootContent, "settings", "Button \"Settings\"", ButtonSize, buttonProto, menu.OpenSettings);
@@ -721,29 +729,47 @@ public static class MenuSetup
             scoreText.fontSize = 96;
             scoreText.alignment = TextAnchor.MiddleRight;
             scoreText.color = Color.white;
+            scoreText.horizontalOverflow = HorizontalWrapMode.Overflow;
+            scoreText.verticalOverflow = VerticalWrapMode.Overflow;
             if (PixelFont != null) scoreText.font = PixelFont;
             AddOutline(scoreText.gameObject);
             Anchor((RectTransform)score, new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-28f, -14f), new Vector2(820f, 150f));
+                new Vector2(-28f, -14f), new Vector2(820f, 130f));
         }
 
         if (rally != null)
         {
             Text rallyText = rally.GetComponent<Text>();
-            rallyText.fontSize = 24;
+            rallyText.fontSize = 28;
             rallyText.alignment = TextAnchor.MiddleRight;
             rallyText.color = Color.white;
+            rallyText.horizontalOverflow = HorizontalWrapMode.Overflow;
+            rallyText.verticalOverflow = VerticalWrapMode.Overflow;
             if (PixelFont != null) rallyText.font = PixelFont;
             AddOutline(rallyText.gameObject);
             Anchor((RectTransform)rally, new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-28f, -94f), new Vector2(460f, 34f));
+                new Vector2(-28f, -232f), new Vector2(820f, 40f));
         }
 
-        Text serve = CreateText((RectTransform)hudObject.transform, "Подача: вы", 24, new Vector2(460, 34), textProto, null, TextAnchor.MiddleRight);
+        // Счётчик сетов — под счётом очков, вдвое мельче
+        Text setsText = CreateText((RectTransform)hudObject.transform, "0 : 0", 48, new Vector2(820, 80), textProto, null, TextAnchor.MiddleRight);
+        setsText.gameObject.name = "TT_SetsText";
+        setsText.color = Color.white;
+        setsText.horizontalOverflow = HorizontalWrapMode.Overflow;
+        setsText.verticalOverflow = VerticalWrapMode.Overflow;
+        AddOutline(setsText.gameObject);
+        Anchor(setsText.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f),
+            new Vector2(-28f, -150f), new Vector2(820f, 70f));
+
+        if (gameManager != null) SetRef(gameManager, "setsText", setsText);
+
+        Text serve = CreateText((RectTransform)hudObject.transform, "Подача: вы", 28, new Vector2(820, 40), textProto, null, TextAnchor.MiddleRight);
         serve.color = Color.white;
+        serve.horizontalOverflow = HorizontalWrapMode.Overflow;
+        serve.verticalOverflow = VerticalWrapMode.Overflow;
         AddOutline(serve.gameObject);
         Anchor(serve.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f),
-            new Vector2(-28f, -136f), new Vector2(460f, 34f));
+            new Vector2(-28f, -276f), new Vector2(820f, 40f));
 
         // --- полоска заряда суперудара
         CreateSuperBar(hudObject);
@@ -803,13 +829,13 @@ public static class MenuSetup
     }
 
     /// <summary>Чёрная обводка для текста и картинок.</summary>
-    private static void AddOutline(GameObject target, Color? color = null)
+    private static void AddOutline(GameObject target, Color? color = null, float distance = 2f)
     {
         var outline = target.GetComponent<Outline>();
         if (outline == null) outline = target.AddComponent<Outline>();
 
         outline.effectColor = color ?? Color.black;
-        outline.effectDistance = new Vector2(2f, -2f);
+        outline.effectDistance = new Vector2(distance, -distance);
         outline.useGraphicAlpha = false;
     }
 
@@ -956,6 +982,11 @@ public static class MenuSetup
     /// <summary>Отдельный Canvas паузы: затемнение, кнопки и памятка по управлению.</summary>
     private static PauseMenu BuildPauseMenu(GameObject menuCanvas, Text textProto, MainMenuManager menu)
     {
+        // Прошлые сборки оставляли дубли Canvas паузы — убираем
+        foreach (Canvas old in UnityEngine.Object.FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            if (old != null && old.gameObject.name == "PauseMenu")
+                UnityEngine.Object.DestroyImmediate(old.gameObject);
+
         var canvasObject = new GameObject("PauseMenu",
             typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
 
@@ -963,15 +994,7 @@ public static class MenuSetup
         canvas.renderMode = RenderMode.ScreenSpaceOverlay;
         canvas.sortingOrder = 100;
 
-        var sourceScaler = menuCanvas.GetComponent<CanvasScaler>();
-        var scaler = canvasObject.GetComponent<CanvasScaler>();
-        if (sourceScaler != null)
-        {
-            scaler.uiScaleMode = sourceScaler.uiScaleMode;
-            scaler.referenceResolution = sourceScaler.referenceResolution;
-            scaler.screenMatchMode = sourceScaler.screenMatchMode;
-            scaler.matchWidthOrHeight = sourceScaler.matchWidthOrHeight;
-        }
+        ConfigureCanvasScaler(canvasObject);
 
         var pause = canvasObject.AddComponent<PauseMenu>();
 
@@ -1108,6 +1131,21 @@ public static class MenuSetup
 
         PixelFont = AssetDatabase.LoadAssetAtPath<Font>(FontPath);
         Log($"Шрифт: {(PixelFont != null ? PixelFont.name : "НЕ ЗАГРУЖЕН")}");
+    }
+
+    /// <summary>Тянем Canvas под любое разрешение: референс 1920x1080, матч 0.5.</summary>
+    private static void ConfigureCanvasScaler(GameObject canvasObject)
+    {
+        if (canvasObject == null) return;
+
+        var scaler = canvasObject.GetComponent<CanvasScaler>();
+        if (scaler == null) scaler = canvasObject.AddComponent<CanvasScaler>();
+
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920f, 1080f);
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+        scaler.matchWidthOrHeight = 0.5f;
+        EditorUtility.SetDirty(scaler);
     }
 
     /// <summary>Переводит все тексты внутри объекта в верхний регистр.</summary>

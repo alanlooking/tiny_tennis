@@ -34,6 +34,7 @@ public class GameManager : MonoBehaviour
 
     [Header("UI Ссылки")]
     [SerializeField] private Text scoreText;
+    [SerializeField] private Text setsText;
     [SerializeField] private Text rallyText;
     [SerializeField] private Text serveIndicatorText;
 
@@ -325,7 +326,12 @@ public class GameManager : MonoBehaviour
     {
         if (scoreText != null)
         {
-            scoreText.text = $"{playerScore} : {botScore}    ({playerSets} : {botSets})";
+            scoreText.text = $"{playerScore} : {botScore}";
+        }
+
+        if (setsText != null)
+        {
+            setsText.text = $"{playerSets} : {botSets}";
         }
 
         if (serveIndicatorText != null)
