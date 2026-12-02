@@ -165,6 +165,27 @@ public static class PlaySmokeTest
         var settings = UnityEngine.Object.FindFirstObjectByType<SettingsManager>();
         Check(settings != null, "SettingsManager найден");
 
+        GameObject resolutionObject = FindAny("Dropdown \"Resolution\"");
+        var resolutionDropdown = resolutionObject != null ? resolutionObject.GetComponent<Dropdown>() : null;
+        Check(resolutionDropdown != null, "Дропдаун разрешения найден");
+        Check(resolutionDropdown != null && resolutionDropdown.options.Count == SettingsManager.Resolutions.Length,
+            "Разрешений в списке: " + (resolutionDropdown != null ? resolutionDropdown.options.Count : 0));
+
+        if (resolutionDropdown != null)
+        {
+            string[] expected = { "1920 × 1080", "1280 × 720", "1024 × 768", "1280 × 1024", "800 × 600" };
+            for (int i = 0; i < expected.Length && i < resolutionDropdown.options.Count; i++)
+                Check(resolutionDropdown.options[i].text == expected[i],
+                    "Пункт " + i + ": " + resolutionDropdown.options[i].text);
+        }
+
+        if (settings != null)
+        {
+            settings.SetResolution(3);
+            Check(settings.ResolutionIndex == 3, "Применение разрешения 1280×1024 запоминается");
+            settings.SetResolution(0);
+        }
+
         Capture("settings");
     }
 

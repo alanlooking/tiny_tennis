@@ -233,7 +233,7 @@ public static class MenuSetup
         CharacterSelectScreen select = BuildCharacterSelectPanel(panels["CharacterSelectPanel"], buttonProto, textProto, menu);
 
         // ---- 13. Settings
-        LayoutSettingsPanel(panels["SettingsPanel"], textProto, buttonProto, menu);
+        LayoutSettingsPanel(panels["SettingsPanel"], textProto, buttonProto, menu, settings);
 
         // ---- 14. HUD
         Text serveText = LayoutHud(hudObject, textProto, gameManager);
@@ -390,7 +390,8 @@ public static class MenuSetup
 
     // ============================================================== Settings
 
-    private static void LayoutSettingsPanel(GameObject panel, Text textProto, GameObject buttonProto, MainMenuManager menu)
+    private static void LayoutSettingsPanel(GameObject panel, Text textProto, GameObject buttonProto,
+        MainMenuManager menu, SettingsManager settings)
     {
         var rect = (RectTransform)panel.transform;
         rect.anchorMin = Vector2.zero;
@@ -406,7 +407,6 @@ public static class MenuSetup
         }
 
         // SettingsPanel переиспользуется между прогонами — убираем прошлые подписи
-        // (и наши TT_*, и оставшиеся от ранних сборок безымянные Text)
         foreach (Transform child in panel.transform.Cast<Transform>().ToList())
         {
             bool isCaption = child.name.StartsWith("TT_", StringComparison.Ordinal) ||
@@ -416,24 +416,26 @@ public static class MenuSetup
 
         Text title = CreateText(rect, "Настройки", 40, new Vector2(600, 70), textProto, "settings", TextAnchor.MiddleCenter);
         title.gameObject.name = "TT_Title";
-        Place(title.rectTransform, new Vector2(0, 300));
+        Place(title.rectTransform, new Vector2(0, 350));
 
         Transform music = panel.transform.Find("Slider \"Music Volume\"");
         Transform sounds = panel.transform.Find("Slider \"Sounds Volume\"");
         Transform fullscreen = panel.transform.Find("Toggle \"Fullscreen\"");
         Transform language = panel.transform.Find("Dropdown \"Language\"");
 
-        if (music != null) { Size(music, 460f, 26f); Place((RectTransform)music, new Vector2(0, 150)); }
-        if (sounds != null) { Size(sounds, 460f, 26f); Place((RectTransform)sounds, new Vector2(0, 40)); }
-        if (fullscreen != null) { Size(fullscreen, 460f, 30f); Place((RectTransform)fullscreen, new Vector2(0, -70)); }
-        if (language != null) { Size(language, 460f, 42f); Place((RectTransform)language, new Vector2(0, -170)); }
+        if (music != null) { Size(music, 460f, 26f); Place((RectTransform)music, new Vector2(0, 205)); }
+        if (sounds != null) { Size(sounds, 460f, 26f); Place((RectTransform)sounds, new Vector2(0, 110)); }
+        if (fullscreen != null) { Size(fullscreen, 460f, 30f); Place((RectTransform)fullscreen, new Vector2(0, 35)); }
+        if (language != null) { Size(language, 460f, 42f); Place((RectTransform)language, new Vector2(0, -195)); }
 
-        Text musicCaption = CreateText(rect, "Музыка", 22, new Vector2(460, 30), textProto, "music", TextAnchor.MiddleLeft, new Vector2(0, 195));
-        Text soundsCaption = CreateText(rect, "Звуки", 22, new Vector2(460, 30), textProto, "sounds", TextAnchor.MiddleLeft, new Vector2(0, 85));
-        Text languageCaption = CreateText(rect, "Язык", 22, new Vector2(460, 30), textProto, "language", TextAnchor.MiddleLeft, new Vector2(0, -115));
+        Text musicCaption = CreateText(rect, "Музыка", 22, new Vector2(460, 30), textProto, "music", TextAnchor.MiddleLeft, new Vector2(0, 245));
+        Text soundsCaption = CreateText(rect, "Звуки", 22, new Vector2(460, 30), textProto, "sounds", TextAnchor.MiddleLeft, new Vector2(0, 150));
+        Text resolutionCaption = CreateText(rect, "Разрешение", 22, new Vector2(460, 30), textProto, "resolution", TextAnchor.MiddleLeft, new Vector2(0, -30));
+        Text languageCaption = CreateText(rect, "Язык", 22, new Vector2(460, 30), textProto, "language", TextAnchor.MiddleLeft, new Vector2(0, -150));
 
         musicCaption.gameObject.name = "TT_Caption_Music";
         soundsCaption.gameObject.name = "TT_Caption_Sounds";
+        resolutionCaption.gameObject.name = "TT_Caption_Resolution";
         languageCaption.gameObject.name = "TT_Caption_Language";
 
         if (fullscreen != null)
@@ -460,18 +462,81 @@ public static class MenuSetup
                     new Dropdown.OptionData("Русский"),
                     new Dropdown.OptionData("English")
                 };
-                dropdown.captionText = dropdown.transform.Find("Label")?.GetComponent<Text>();
+                dropdown.captionText = language.Find("Label")?.GetComponent<Text>();
                 dropdown.value = 0;
                 dropdown.RefreshShownValue();
             }
         }
+
+        // Разрешение экрана: клонируем дропдаун языка (у него уже есть рабочий Template)
+        Dropdown resolution = CreateResolutionDropdown(panel, language);
+        SetRef(settings, "resolutionDropdown", resolution);
+
+        // Слушатели навешивает SettingsManager в Start(). Старые persistent-вызовы
+        // хранили фиксированные аргументы и ломали значения — чистим их.
+        ClearControlListeners(panel);
 
         // Кнопку "Назад" пересоздаём, чтобы стиль совпадал с остальным меню
         Transform oldBack = panel.transform.Find("Button \"Back\"");
         if (oldBack != null) UnityEngine.Object.DestroyImmediate(oldBack.gameObject);
 
         Button back = CreateButton(rect, "back", "Button \"Back\"", SmallButtonSize, buttonProto, menu.GoBack);
-        Place(back.GetComponent<RectTransform>(), new Vector2(0, -330));
+        Place(back.GetComponent<RectTransform>(), new Vector2(0, -345));
+    }
+
+    /// <summary>Клонирует дропдаун и заполняет его списком разрешений.</summary>
+    private static Dropdown CreateResolutionDropdown(GameObject panel, Transform language)
+    {
+        Transform existing = panel.transform.Find("Dropdown \"Resolution\"");
+        if (existing == null)
+        {
+            if (language == null) return null;
+
+            GameObject clone = UnityEngine.Object.Instantiate(language.gameObject, panel.transform);
+            clone.name = "Dropdown \"Resolution\"";
+            existing = clone.transform;
+        }
+
+        Size(existing, 460f, 42f);
+        Place((RectTransform)existing, new Vector2(0, -80));
+
+        var dropdown = existing.GetComponent<Dropdown>();
+        if (dropdown == null) return null;
+
+        dropdown.options = new List<Dropdown.OptionData>();
+        foreach (Vector2Int size in SettingsManager.Resolutions)
+            dropdown.options.Add(new Dropdown.OptionData($"{size.x} × {size.y}"));
+
+        dropdown.captionText = existing.Find("Label")?.GetComponent<Text>();
+        dropdown.value = 0;
+        dropdown.RefreshShownValue();
+
+        return dropdown;
+    }
+
+    /// <summary>Снимает persistent-вызовы со слайдеров/тумблера/дропдаунов панели.</summary>
+    private static void ClearControlListeners(GameObject panel)
+    {
+        foreach (Slider slider in panel.GetComponentsInChildren<Slider>(true))
+        {
+            for (int i = slider.onValueChanged.GetPersistentEventCount() - 1; i >= 0; i--)
+                UnityEventTools.RemovePersistentListener(slider.onValueChanged, i);
+            slider.onValueChanged.RemoveAllListeners();
+        }
+
+        foreach (Toggle toggle in panel.GetComponentsInChildren<Toggle>(true))
+        {
+            for (int i = toggle.onValueChanged.GetPersistentEventCount() - 1; i >= 0; i--)
+                UnityEventTools.RemovePersistentListener(toggle.onValueChanged, i);
+            toggle.onValueChanged.RemoveAllListeners();
+        }
+
+        foreach (Dropdown dropdown in panel.GetComponentsInChildren<Dropdown>(true))
+        {
+            for (int i = dropdown.onValueChanged.GetPersistentEventCount() - 1; i >= 0; i--)
+                UnityEventTools.RemovePersistentListener(dropdown.onValueChanged, i);
+            dropdown.onValueChanged.RemoveAllListeners();
+        }
     }
 
     // ============================================================== HUD

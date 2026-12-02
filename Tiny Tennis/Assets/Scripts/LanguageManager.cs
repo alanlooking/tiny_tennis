@@ -67,6 +67,7 @@ public class LanguageManager : MonoBehaviour
                 case "sounds": return "Звуки";
                 case "fullscreen": return "Полный экран";
                 case "language": return "Язык";
+                case "resolution": return "Разрешение";
                 case "coming_soon": return "В разработке";
                 case "choose_character": return "Выберите персонажа";
                 case "opponent": return "Соперник: ";
@@ -101,6 +102,7 @@ public class LanguageManager : MonoBehaviour
             case "sounds": return "Sounds Volume";
             case "fullscreen": return "Fullscreen";
             case "language": return "Language";
+            case "resolution": return "Resolution";
             case "coming_soon": return "Coming soon";
             case "choose_character": return "Choose your character";
             case "opponent": return "Opponent: ";
