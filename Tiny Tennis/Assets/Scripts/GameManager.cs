@@ -45,6 +45,9 @@ public class GameManager : MonoBehaviour
     /// <summary>Вызывается, когда матч закончился. true — победил игрок.</summary>
     public event Action<bool> MatchFinished;
 
+    /// <summary>Кому передать управление после матча (история). null — обычный возврат в меню.</summary>
+    public Action<bool> MatchFlowHandler;
+
     private Ball ball;
     private BotController bot;
     private RuntimeAnimatorController baseController;
@@ -316,6 +319,15 @@ public class GameManager : MonoBehaviour
 
         if (ball == null) ball = FindFirstObjectByType<Ball>();
         if (ball != null) ball.StopAndHide();
+
+        // История сама решает, что делать дальше
+        if (MatchFlowHandler != null)
+        {
+            Action<bool> handler = MatchFlowHandler;
+            MatchFlowHandler = null;
+            handler(playerWon);
+            yield break;
+        }
 
         // Возврат в меню; если менеджера меню нет — просто перезапускаем матч
         if (MainMenuManager.Instance != null) MainMenuManager.Instance.ReturnToMenu();

@@ -4,5 +4,6 @@ public enum GameMode
     SingleplayerTournament,
     SingleplayerVersus,
     MultiplayerTournament,
-    MultiplayerVersus
+    MultiplayerVersus,
+    Story
 }

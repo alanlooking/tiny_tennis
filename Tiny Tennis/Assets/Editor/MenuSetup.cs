@@ -196,7 +196,7 @@ public static class MenuSetup
         foreach (string name in new[]
                  {
                      "MainMenuRoot", "StartGamePanel", "SingleplayerPanel", "MultiplayerPanel", "StoryPanel",
-                     "TournamentPanelSP", "VersusPanelSP", "TournamentPanelMP", "VersusPanelMP", "DifficultyPanel",
+                     "TournamentPanelSP", "VersusPanelSP", "TournamentPanelMP", "VersusPanelMP", "DifficultyPanel", "StoryLevelPanel",
                      "CharacterSelectPanel", "PlaceholderPanel"
                  })
         {
@@ -267,6 +267,9 @@ public static class MenuSetup
         // ---- 10.5 Сложность
         BuildDifficultyPanel(panels["DifficultyPanel"], buttonProto, textProto, menu);
 
+        // ---- 10.7 Выбор уровня истории
+        BuildStoryLevelPanel(panels["StoryLevelPanel"], buttonProto, textProto, menu);
+
         // ---- 11. Placeholder
         RectTransform placeholderContent = CreateContent(panels["PlaceholderPanel"].transform);
         Text placeholderText = CreateText(placeholderContent, "В разработке", 24, new Vector2(700, 80), textProto, null, TextAnchor.MiddleCenter);
@@ -302,6 +305,27 @@ public static class MenuSetup
         {
             Log("[WARN] камера не найдена — фон игры не изменён");
         }
+
+        // ---- 14.6 менеджер истории
+        StoryManager story = menu.GetComponent<StoryManager>();
+        if (story == null) story = menu.gameObject.AddComponent<StoryManager>();
+        SetRef(story, "menu", menu);
+        SetRef(story, "storyPlayer", FindSkin("BlondeguySkin"));
+
+        CharacterSkin[] storyOpponents =
+        {
+            FindSkin("AlanSkin"),          // 0 — Алан
+            FindSkin("PinkGirlSkin"),      // Анастасия
+            FindSkin("AndrewSkin"),        // Андрей
+            FindSkin("BrunetteGirlSkin"),  // Евгения
+            FindSkin("PinkCapSkin"),       // Кристиан
+            FindSkin("AliceSkin"),         // Алиса
+            FindSkin("AfroguySkin"),       // Лиам
+            FindSkin("EmmaSkin"),          // Эмма
+            FindSkin("AlanSkin"),          // 8 — Алан
+        };
+        SetSkinArray(story, "opponents", storyOpponents);
+        Log("История: соперники " + string.Join(", ", System.Array.ConvertAll(storyOpponents, s => s != null ? s.name : "NULL")));
 
         // ---- 14.7 меню паузы
         PauseMenu pauseMenu = BuildPauseMenu(canvasObject, textProto, menu);
@@ -379,6 +403,27 @@ public static class MenuSetup
     /// Карточка персонажа: тёмная подложка, портрет внутри рамки ava_frame и подпись снизу.
     /// Собирается с нуля — клонирование кнопок оставляло лишние RawImage и белые квадраты.
     /// </summary>
+    /// <summary>Выбор уровня истории: 9 кнопок-плашек с номерами.</summary>
+    private static void BuildStoryLevelPanel(GameObject panel, GameObject buttonProto, Text textProto, MainMenuManager menu)
+    {
+        RectTransform content = CreateContent(panel.transform);
+
+        CreateText(content, "Выбор уровня", 34, new Vector2(700, 60), textProto, "select_level", TextAnchor.MiddleCenter);
+
+        UnityAction[] actions =
+        {
+            menu.ChooseStoryLevel1, menu.ChooseStoryLevel2, menu.ChooseStoryLevel3,
+            menu.ChooseStoryLevel4, menu.ChooseStoryLevel5, menu.ChooseStoryLevel6,
+            menu.ChooseStoryLevel7, menu.ChooseStoryLevel8, menu.ChooseStoryLevel9,
+        };
+
+        for (int i = 0; i < StoryManager.LevelCount && i < actions.Length; i++)
+            CreatePlateButton(content, null, $"Button \"Level {i + 1}\"", actions[i], (i + 1).ToString());
+
+        CreateButton(content, "back", "Button \"Back\"", SmallButtonSize, buttonProto, menu.GoBack);
+        ArrangeChildren(content, 8f);
+    }
+
     /// <summary>Панель выбора сложности: 5 уровней + назад.</summary>
     private static void BuildDifficultyPanel(GameObject panel, GameObject buttonProto, Text textProto, MainMenuManager menu)
     {
@@ -400,7 +445,7 @@ public static class MenuSetup
     }
 
     /// <summary>Кнопка-плашка с текстом (используется для сложности).</summary>
-    private static Button CreatePlateButton(RectTransform parent, string labelKey, string name, UnityAction onClick)
+    private static Button CreatePlateButton(RectTransform parent, string labelKey, string name, UnityAction onClick, string literalText = null)
     {
         var buttonObject = new GameObject(name,
             typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
@@ -436,8 +481,16 @@ public static class MenuSetup
         label.verticalOverflow = VerticalWrapMode.Truncate;
         label.raycastTarget = false;
         label.color = MenuTextColor;
-        label.text = LanguageManager.Get(labelKey);
-        AddLocalized(label, labelKey);
+
+        if (!string.IsNullOrEmpty(literalText))
+        {
+            label.text = literalText.ToUpperInvariant();
+        }
+        else
+        {
+            label.text = LanguageManager.Upper(LanguageManager.Get(labelKey));
+            AddLocalized(label, labelKey);
+        }
 
         var button = buttonObject.GetComponent<Button>();
         button.targetGraphic = background;
@@ -867,6 +920,7 @@ public static class MenuSetup
         SetRef(menu, "tournamentPanelMP", panels["TournamentPanelMP"]);
         SetRef(menu, "versusPanelMP", panels["VersusPanelMP"]);
         SetRef(menu, "difficultyPanel", panels["DifficultyPanel"]);
+        SetRef(menu, "storyLevelPanel", panels["StoryLevelPanel"]);
         SetRef(menu, "characterSelectPanel", panels["CharacterSelectPanel"]);
         SetRef(menu, "settingsPanel", panels["SettingsPanel"]);
         SetRef(menu, "placeholderPanel", panels["PlaceholderPanel"]);
@@ -1131,6 +1185,36 @@ public static class MenuSetup
 
         PixelFont = AssetDatabase.LoadAssetAtPath<Font>(FontPath);
         Log($"Шрифт: {(PixelFont != null ? PixelFont.name : "НЕ ЗАГРУЖЕН")}");
+    }
+
+    private static CharacterSkin FindSkin(string assetName)
+    {
+        foreach (string guid in AssetDatabase.FindAssets("t:CharacterSkin", new[] { "Assets/Sprites/skins" }))
+        {
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            if (string.Equals(Path.GetFileNameWithoutExtension(path), assetName, StringComparison.OrdinalIgnoreCase))
+                return AssetDatabase.LoadAssetAtPath<CharacterSkin>(path);
+        }
+
+        Log("[WARN] не найден скин " + assetName);
+        return null;
+    }
+
+    private static void SetSkinArray(UnityEngine.Object target, string field, CharacterSkin[] skins)
+    {
+        var serialized = new SerializedObject(target);
+        var property = serialized.FindProperty(field);
+        if (property == null)
+        {
+            Log($"[WARN] нет поля '{field}'");
+            return;
+        }
+
+        property.arraySize = skins.Length;
+        for (int i = 0; i < skins.Length; i++)
+            property.GetArrayElementAtIndex(i).objectReferenceValue = skins[i];
+
+        serialized.ApplyModifiedPropertiesWithoutUndo();
     }
 
     /// <summary>Тянем Canvas под любое разрешение: референс 1920x1080, матч 0.5.</summary>

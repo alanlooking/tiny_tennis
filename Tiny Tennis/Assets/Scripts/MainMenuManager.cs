@@ -36,6 +36,7 @@ public class MainMenuManager : MonoBehaviour
     [SerializeField] private GameObject tournamentPanelMP;
     [SerializeField] private GameObject versusPanelMP;
     [SerializeField] private GameObject difficultyPanel;
+    [SerializeField] private GameObject storyLevelPanel;
     [SerializeField] private GameObject characterSelectPanel;
     [SerializeField] private GameObject settingsPanel;
     [SerializeField] private GameObject placeholderPanel;
@@ -118,11 +119,97 @@ public class MainMenuManager : MonoBehaviour
     public void OpenTournamentMP() => PushAndShow(tournamentPanelMP);
     public void OpenVersusMP() => PushAndShow(versusPanelMP);
 
-    /// <summary>Story → New Game (пока заглушка).</summary>
-    public void OpenNewGame() => OpenPlaceholder("story_todo");
+    /// <summary>Story → New Game: новая история с первого уровня.</summary>
+    public void OpenNewGame()
+    {
+        if (StoryManager.Instance != null) StoryManager.Instance.PendingStartLevel = 0;
 
-    /// <summary>Story → Select Level (пока заглушка).</summary>
-    public void OpenSelectLevel() => OpenPlaceholder("story_todo");
+        // В истории персонаж фиксированный — выбор персонажа пропускаем
+        OpenStoryDifficulty();
+    }
+
+    /// <summary>Сразу к выбору сложности с персонажем истории.</summary>
+    private void OpenStoryDifficulty()
+    {
+        pendingMode = GameMode.Story;
+        pendingSkin = StoryManager.Instance != null ? StoryManager.Instance.StoryPlayer : null;
+
+        if (pendingSkin == null)
+        {
+            Debug.LogWarning("[MainMenu] Не назначен персонаж истории");
+            OpenCharacterSelect((int)GameMode.Story);
+            return;
+        }
+
+        PushAndShow(difficultyPanel);
+    }
+
+    /// <summary>Story → Select Level: список уровней.</summary>
+    public void OpenSelectLevel()
+    {
+        if (storyLevelPanel == null)
+        {
+            OpenPlaceholder("story_todo");
+            return;
+        }
+
+        PushAndShow(storyLevelPanel);
+    }
+
+    /// <summary>Выбор уровня истории (кнопки панели).</summary>
+    public void ChooseStoryLevel(int level)
+    {
+        if (StoryManager.Instance == null) return;
+
+        // Если прохождение уже идёт — просто запускаем уровень,
+        // сохраняя выбранные персонажа и сложность
+        if (StoryManager.Instance.Active)
+        {
+            StoryManager.Instance.StartLevel(level);
+            return;
+        }
+
+        StoryManager.Instance.PendingStartLevel = level;
+        OpenStoryDifficulty();
+    }
+
+    public void ChooseStoryLevel1() => ChooseStoryLevel(0);
+    public void ChooseStoryLevel2() => ChooseStoryLevel(1);
+    public void ChooseStoryLevel3() => ChooseStoryLevel(2);
+    public void ChooseStoryLevel4() => ChooseStoryLevel(3);
+    public void ChooseStoryLevel5() => ChooseStoryLevel(4);
+    public void ChooseStoryLevel6() => ChooseStoryLevel(5);
+    public void ChooseStoryLevel7() => ChooseStoryLevel(6);
+    public void ChooseStoryLevel8() => ChooseStoryLevel(7);
+    public void ChooseStoryLevel9() => ChooseStoryLevel(8);
+
+    /// <summary>Запуск матча истории (меню скрывается, HUD показывается).</summary>
+    public void StartStoryMatch(CharacterSkin player, CharacterSkin opponent, Difficulty difficulty)
+    {
+        InMatch = true;
+        history.Clear();
+
+        if (pauseMenu != null) pauseMenu.Close();
+        Time.timeScale = 1f;
+
+        if (menuRoot != null) menuRoot.SetActive(false);
+        if (hudRoot != null) hudRoot.SetActive(true);
+
+        if (GameManager.Instance == null)
+        {
+            Debug.LogError("[MainMenu] GameManager не найден на сцене");
+            return;
+        }
+
+        GameManager.Instance.MatchFlowHandler = HandleStoryMatchEnd;
+        GameManager.Instance.StartMatch(player, opponent, difficulty);
+    }
+
+    private void HandleStoryMatchEnd(bool playerWon)
+    {
+        if (StoryManager.Instance != null) StoryManager.Instance.HandleMatchEnd(playerWon);
+        else ReturnToMenu();
+    }
 
     public void OpenPlaceholder(string key)
     {
@@ -185,6 +272,16 @@ public class MainMenuManager : MonoBehaviour
             case GameMode.SingleplayerTournament:
             case GameMode.SingleplayerVersus:
                 StartMatch(pendingSkin);
+                break;
+
+            case GameMode.Story:
+                if (StoryManager.Instance != null && pendingSkin == null)
+                    pendingSkin = StoryManager.Instance.StoryPlayer;
+
+                if (StoryManager.Instance != null)
+                    StoryManager.Instance.PrepareStory(pendingSkin, pendingDifficulty, StoryManager.Instance.PendingStartLevel);
+                if (StoryManager.Instance != null) StoryManager.Instance.StartLevel(StoryManager.Instance.CurrentLevel);
+                else StartMatch(pendingSkin);
                 break;
 
             case GameMode.MultiplayerTournament:
@@ -342,6 +439,7 @@ public class MainMenuManager : MonoBehaviour
         SetActive(tournamentPanelMP, false);
         SetActive(versusPanelMP, false);
         SetActive(difficultyPanel, false);
+        SetActive(storyLevelPanel, false);
         SetActive(characterSelectPanel, false);
         SetActive(settingsPanel, false);
         SetActive(placeholderPanel, false);
