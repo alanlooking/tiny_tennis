@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// Матч: очки в сете, сеты (матч до 2 побед), подача, старт/финиш.
+/// Матч: очки, подача, старт/финиш. Один сет до 11 очков — победа в матче.
 /// Скины применяются здесь же: игрок получает North-клипы, соперник — South.
 /// </summary>
 public class GameManager : MonoBehaviour
@@ -18,15 +18,10 @@ public class GameManager : MonoBehaviour
     public CharacterSkin BotSkin { get; private set; }
     public Difficulty MatchDifficulty { get; private set; } = Difficulty.Medium;
 
-    [Header("Счёт Сета")]
+    [Header("Счёт")]
     public int playerScore = 0;
     public int botScore = 0;
     public int pointsToWin = 11;
-
-    [Header("Сеты: матч до 2 побед")]
-    public int setsToWin = 2;
-    public int playerSets = 0;
-    public int botSets = 0;
 
     [Header("Подачи")]
     public bool isPlayerServing;
@@ -34,7 +29,6 @@ public class GameManager : MonoBehaviour
 
     [Header("UI Ссылки")]
     [SerializeField] private Text scoreText;
-    [SerializeField] private Text setsText;
     [SerializeField] private Text rallyText;
     [SerializeField] private Text serveIndicatorText;
 
@@ -51,7 +45,7 @@ public class GameManager : MonoBehaviour
     private Ball ball;
     private BotController bot;
     private RuntimeAnimatorController baseController;
-    private bool isSetEnding;
+    private bool isRoundEnding;
 
     private void Awake()
     {
@@ -129,12 +123,10 @@ public class GameManager : MonoBehaviour
     public void StartNewMatch()
     {
         MatchStarted = true;
-        isSetEnding = false;
+        isRoundEnding = false;
 
         playerScore = 0;
         botScore = 0;
-        playerSets = 0;
-        botSets = 0;
         totalPointsPlayed = 0;
 
         // Жребий: случайно определяем, кто подает первым
@@ -153,7 +145,7 @@ public class GameManager : MonoBehaviour
     public void StopMatch()
     {
         MatchStarted = false;
-        isSetEnding = false;
+        isRoundEnding = false;
 
         if (ball == null) ball = FindFirstObjectByType<Ball>();
         if (ball != null) ball.StopAndHide();
@@ -163,35 +155,31 @@ public class GameManager : MonoBehaviour
 
     public void ScorePoint(bool playerWonPoint)
     {
-        if (!MatchStarted || isSetEnding) return;
+        if (!MatchStarted || isRoundEnding) return;
 
         if (playerWonPoint) playerScore++;
         else botScore++;
 
         totalPointsPlayed++;
 
-        // Логика смены подачи и правил "Больше/Меньше" (Deuce)
+        // Смена подачи: до 10:10 — каждые 2 очка, дальше — каждое очко
         bool isDeuce = (playerScore >= 10 && botScore >= 10);
 
         if (isDeuce)
         {
-            // При 10:10 и выше — подача меняется КАЖДЫЙ ход
             isPlayerServing = !isPlayerServing;
         }
-        else
+        else if (totalPointsPlayed % 2 == 0)
         {
-            // До 10:10 — подача меняется каждые 2 сыгранных очка
-            if (totalPointsPlayed % 2 == 0)
-            {
-                isPlayerServing = !isPlayerServing;
-            }
+            isPlayerServing = !isPlayerServing;
         }
 
         UpdateUI();
 
-        if (IsSetWon(out bool playerWonSet))
+        if (IsMatchWon(out bool playerWon))
         {
-            StartCoroutine(FinishSetRoutine(playerWonSet));
+            isRoundEnding = true;
+            StartCoroutine(FinishMatchRoutine(playerWon));
         }
         else
         {
@@ -199,21 +187,21 @@ public class GameManager : MonoBehaviour
         }
     }
 
-    /// <summary>Сет выигран: 11+ очков и разница минимум 2.</summary>
-    public bool IsSetWon(out bool playerWonSet)
+    /// <summary>Матч выигран: 11+ очков и разница минимум 2.</summary>
+    public bool IsMatchWon(out bool playerWon)
     {
-        playerWonSet = false;
+        playerWon = false;
 
         if (playerScore >= pointsToWin && (playerScore - botScore) >= 2)
         {
-            playerWonSet = true;
-            Debug.Log($"ИГРОК ВЗЯЛ СЕТ ({playerScore}:{botScore})");
+            playerWon = true;
+            Debug.Log($"ИГРОК ПОБЕДИЛ В МАТЧЕ ({playerScore}:{botScore})");
             return true;
         }
 
         if (botScore >= pointsToWin && (botScore - playerScore) >= 2)
         {
-            Debug.Log($"БОТ ВЗЯЛ СЕТ ({botScore}:{playerScore})");
+            Debug.Log($"БОТ ПОБЕДИЛ В МАТЧЕ ({botScore}:{playerScore})");
             return true;
         }
 
@@ -262,51 +250,8 @@ public class GameManager : MonoBehaviour
         }
     }
 
-    /// <summary>Сет закончился: считаем сет, при 2 победах — конец матча, иначе новый сет.</summary>
-    private IEnumerator FinishSetRoutine(bool playerWonSet)
+    private IEnumerator FinishMatchRoutine(bool playerWon)
     {
-        isSetEnding = true;
-
-        if (playerWonSet) playerSets++;
-        else botSets++;
-
-        UpdateUI();
-
-        if (scoreText != null)
-            scoreText.text = LanguageManager.Upper(LanguageManager.Get(playerWonSet ? "set_player" : "set_bot"));
-
-        yield return new WaitForSeconds(1.6f);
-
-        bool matchOver = playerSets >= setsToWin || botSets >= setsToWin;
-
-        if (matchOver)
-        {
-            yield return FinishMatchRoutine();
-            yield break;
-        }
-
-        // Новый сет: очки с нуля, подаёт другой игрок
-        playerScore = 0;
-        botScore = 0;
-        totalPointsPlayed = 0;
-        isPlayerServing = !isPlayerServing;
-
-        UpdateUI();
-
-        yield return new WaitForSeconds(0.8f);
-
-        if (!MatchStarted) yield break;
-
-        isSetEnding = false;
-
-        if (ball == null) ball = FindFirstObjectByType<Ball>();
-        if (ball != null) ball.ResetForServe(isPlayerServing);
-    }
-
-    private IEnumerator FinishMatchRoutine()
-    {
-        bool playerWon = playerSets > botSets;
-
         if (scoreText != null)
             scoreText.text = LanguageManager.Upper(LanguageManager.Get(playerWon ? "match_player_won" : "match_bot_won"));
 
@@ -315,7 +260,7 @@ public class GameManager : MonoBehaviour
         yield return new WaitForSeconds(2.5f);
 
         MatchStarted = false;
-        isSetEnding = false;
+        isRoundEnding = false;
 
         if (ball == null) ball = FindFirstObjectByType<Ball>();
         if (ball != null) ball.StopAndHide();
@@ -339,11 +284,6 @@ public class GameManager : MonoBehaviour
         if (scoreText != null)
         {
             scoreText.text = $"{playerScore} : {botScore}";
-        }
-
-        if (setsText != null)
-        {
-            setsText.text = $"{playerSets} : {botSets}";
         }
 
         if (serveIndicatorText != null)

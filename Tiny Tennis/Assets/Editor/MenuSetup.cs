@@ -872,18 +872,6 @@ public static class MenuSetup
                 new Vector2(-28f, -232f), new Vector2(820f, 40f));
         }
 
-        // Счётчик сетов — под счётом очков, вдвое мельче
-        Text setsText = CreateText((RectTransform)hudObject.transform, "0 : 0", 48, new Vector2(820, 80), textProto, null, TextAnchor.MiddleRight);
-        setsText.gameObject.name = "TT_SetsText";
-        setsText.color = Color.white;
-        setsText.horizontalOverflow = HorizontalWrapMode.Overflow;
-        setsText.verticalOverflow = VerticalWrapMode.Overflow;
-        AddOutline(setsText.gameObject);
-        Anchor(setsText.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f),
-            new Vector2(-28f, -150f), new Vector2(820f, 70f));
-
-        if (gameManager != null) SetRef(gameManager, "setsText", setsText);
-
         Text serve = CreateText((RectTransform)hudObject.transform, "Подача: вы", 28, new Vector2(820, 40), textProto, null, TextAnchor.MiddleRight);
         serve.color = Color.white;
         serve.horizontalOverflow = HorizontalWrapMode.Overflow;
@@ -952,6 +940,11 @@ public static class MenuSetup
     /// <summary>Чёрная обводка для текста и картинок.</summary>
     private static void AddOutline(GameObject target, Color? color = null, float distance = 2f)
     {
+        // Старые Shadow от предыдущих сборок дают двойную тень — убираем
+        foreach (Shadow legacy in target.GetComponents<Shadow>())
+            if (!(legacy is Outline))
+                UnityEngine.Object.DestroyImmediate(legacy);
+
         var outline = target.GetComponent<Outline>();
         if (outline == null) outline = target.AddComponent<Outline>();
 
@@ -1140,27 +1133,27 @@ public static class MenuSetup
         pauseTitle.color = Color.white;
         AddOutline(pauseTitle.gameObject);
 
-        // Кнопки — слева от центра
+        // Кнопки — по центру
         Button resume = CreateButton(content, "resume", "Button \"Resume\"", ButtonSize, null, pause.Close);
-        Place(resume.GetComponent<RectTransform>(), new Vector2(-300f, 70f));
+        Place(resume.GetComponent<RectTransform>(), new Vector2(0f, 90f));
 
         Button settings = CreateButton(content, "settings", "Button \"Settings\"", ButtonSize, null, menu.OpenPauseSettings);
-        Place(settings.GetComponent<RectTransform>(), new Vector2(-300f, -30f));
+        Place(settings.GetComponent<RectTransform>(), new Vector2(0f, -10f));
 
         Button mainMenu = CreateButton(content, "main_menu", "Button \"Main Menu\"", ButtonSize, null, menu.PauseToMainMenu);
-        Place(mainMenu.GetComponent<RectTransform>(), new Vector2(-300f, -130f));
+        Place(mainMenu.GetComponent<RectTransform>(), new Vector2(0f, -110f));
 
-        // Гайд — сбоку, справа
-        Text controlsTitle = CreateText(content, "Управление", 28, new Vector2(560, 38), textProto, "controls_title", TextAnchor.MiddleLeft);
+        // Гайд — сбоку, справа от кнопок
+        Text controlsTitle = CreateText(content, "Управление", 28, new Vector2(520, 38), textProto, "controls_title", TextAnchor.MiddleLeft);
         controlsTitle.color = Color.white;
         AddOutline(controlsTitle.gameObject);
-        Place(controlsTitle.rectTransform, new Vector2(360f, 150f));
+        Place(controlsTitle.rectTransform, new Vector2(620f, 150f));
 
-        Text controlsText = CreateText(content, "Пробел — подача", 22, new Vector2(560, 240), textProto, "controls_text", TextAnchor.MiddleLeft);
+        Text controlsText = CreateText(content, "Пробел — подача", 22, new Vector2(520, 240), textProto, "controls_text", TextAnchor.MiddleLeft);
         controlsText.color = Color.white;
         controlsText.lineSpacing = 1.15f;
         AddOutline(controlsText.gameObject);
-        Place(controlsText.rectTransform, new Vector2(360f, 0f));
+        Place(controlsText.rectTransform, new Vector2(620f, 0f));
 
         canvasObject.SetActive(false);
         return pause;
