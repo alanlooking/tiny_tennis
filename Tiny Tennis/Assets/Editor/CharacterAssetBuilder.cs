@@ -617,6 +617,7 @@ public static class CharacterAssetBuilder
         foreach (CharSet s in sets) clipsByKey[s.Key] = s;
 
         Dictionary<string, Sprite> portraits = LoadPortraits(report);
+        Dictionary<string, (string ru, string en)> names = LoadNames(report);
 
         string[] skinGuids = AssetDatabase.FindAssets("t:CharacterSkin", new[] { SkinsRoot });
         int fixedCount = 0;
@@ -649,7 +650,18 @@ public static class CharacterAssetBuilder
             skin.walkClip = walk;
             skin.hitPrimaryClip = hitP;
             skin.hitAlternateClip = hitA;
-            skin.displayName = set.Pretty;
+            if (names.TryGetValue(set.Key, out var pair))
+            {
+                skin.displayNameRu = pair.ru;
+                skin.displayNameEn = pair.en;
+                skin.displayName = pair.ru;
+            }
+            else
+            {
+                skin.displayNameRu = set.Pretty;
+                skin.displayNameEn = set.Pretty;
+                skin.displayName = set.Pretty;
+            }
 
             set.Clips.TryGetValue("idle_s", out AnimationClip idleS);
             set.Clips.TryGetValue("walk_s", out AnimationClip walkS);
@@ -672,6 +684,40 @@ public static class CharacterAssetBuilder
         }
 
         Log(report, $"Skins updated: {fixedCount}/{skinGuids.Length}");
+    }
+
+    /// <summary>Читает Assets/names.txt: «папка / имя RU / имя EN».</summary>
+    private static Dictionary<string, (string ru, string en)> LoadNames(StringBuilder report)
+    {
+        const string namesPath = "Assets/names.txt";
+        var map = new Dictionary<string, (string ru, string en)>();
+
+        if (!File.Exists(namesPath))
+        {
+            Log(report, $"  [WARN] нет {namesPath} — имена будут из папок");
+            return map;
+        }
+
+        int count = 0;
+        foreach (string raw in File.ReadAllLines(namesPath))
+        {
+            string line = raw.Trim();
+            if (line.Length == 0) continue;
+
+            string[] parts = line.Split('/');
+            if (parts.Length < 3) continue;
+
+            string key = Normalize(parts[0]);
+            string ru = parts[1].Trim();
+            string en = parts[2].Trim();
+            if (key.Length == 0 || ru.Length == 0 || en.Length == 0) continue;
+
+            map[key] = (ru, en);
+            count++;
+        }
+
+        Log(report, $"Имена из names.txt: {count}");
+        return map;
     }
 
     private static Dictionary<string, Sprite> LoadPortraits(StringBuilder report)

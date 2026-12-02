@@ -12,7 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6a791a88200d4a245be11ae916fe702a, type: 3}
   m_Name: WitchgirlSkin
   m_EditorClassIdentifier: 
-  displayName: Witchgirl
+  displayName: "\u041B\u0443\u043D\u0430"
+  displayNameRu: "\u041B\u0443\u043D\u0430"
+  displayNameEn: Luna
   portrait: {fileID: -2841865092610663019, guid: 4984c74cf4da45843852aa6fd0f0e5ee, type: 3}
   idleClip: {fileID: 7400000, guid: 943eea01992da0d448837bc6db573cd8, type: 2}
   walkClip: {fileID: 7400000, guid: b1d5ed11c04511d44bd4510944ce4dcf, type: 2}

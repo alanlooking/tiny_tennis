@@ -12,7 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6a791a88200d4a245be11ae916fe702a, type: 3}
   m_Name: HairlessSuitguySkin
   m_EditorClassIdentifier: 
-  displayName: Hairless Suitguy
+  displayName: "\u041B\u0435\u043E"
+  displayNameRu: "\u041B\u0435\u043E"
+  displayNameEn: Leo
   portrait: {fileID: 680357045299705527, guid: 96eb917dc797a47438f589ec33315742, type: 3}
   idleClip: {fileID: 7400000, guid: 15449729e461d244dbd838eab682c1a2, type: 2}
   walkClip: {fileID: 7400000, guid: 88f3c774531c4fe4f86db276266ecbd7, type: 2}

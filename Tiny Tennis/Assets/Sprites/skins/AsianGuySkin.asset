@@ -12,7 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6a791a88200d4a245be11ae916fe702a, type: 3}
   m_Name: AsianGuySkin
   m_EditorClassIdentifier: 
-  displayName: Asianguy
+  displayName: "\u041D\u043E\u0430"
+  displayNameRu: "\u041D\u043E\u0430"
+  displayNameEn: Noah
   portrait: {fileID: -5014358374740478976, guid: 6bb21211f9128f547975290b945b1b31, type: 3}
   idleClip: {fileID: 7400000, guid: 1e3820a6ae7da04498a8aee50e7038cc, type: 2}
   walkClip: {fileID: 7400000, guid: 9f01864210b1f314d95eb41114040897, type: 2}

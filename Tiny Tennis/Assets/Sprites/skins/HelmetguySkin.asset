@@ -12,7 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6a791a88200d4a245be11ae916fe702a, type: 3}
   m_Name: HelmetguySkin
   m_EditorClassIdentifier: 
-  displayName: Helmetguy
+  displayName: "\u0413\u0430\u0431\u0440\u0438\u044D\u043B\u044C"
+  displayNameRu: "\u0413\u0430\u0431\u0440\u0438\u044D\u043B\u044C"
+  displayNameEn: Gabriel
   portrait: {fileID: 8036644259703543327, guid: d35322854a7ae8240bdcc0e7e62c5a5f, type: 3}
   idleClip: {fileID: 7400000, guid: ffe421c61eee6db4193fc028317a4511, type: 2}
   walkClip: {fileID: 7400000, guid: 7ab5ec6368cc67c4f9001a9a5500610d, type: 2}

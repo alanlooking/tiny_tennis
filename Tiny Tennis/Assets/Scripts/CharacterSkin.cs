@@ -9,6 +9,10 @@ public class CharacterSkin : ScriptableObject
 {
     [Header("Инфо")]
     public string displayName = "Персонаж";
+    [Tooltip("Имя для русской раскладки (из names.txt)")]
+    public string displayNameRu;
+    [Tooltip("Имя для английской раскладки (из names.txt)")]
+    public string displayNameEn;
     public Sprite portrait; // Портрет для кнопки выбора
 
     [Header("Клипы — North (игрок)")]
@@ -22,6 +26,14 @@ public class CharacterSkin : ScriptableObject
     public AnimationClip southWalkClip;
     public AnimationClip southHitPrimaryClip;
     public AnimationClip southHitAlternateClip;
+
+    /// <summary>Имя персонажа для текущего языка.</summary>
+    public string GetDisplayName(bool russian)
+    {
+        string name = russian ? displayNameRu : displayNameEn;
+        if (!string.IsNullOrEmpty(name)) return name;
+        return displayName;
+    }
 
     /// <summary>Все клипы на месте? (true, если заполнены оба набора)</summary>
     public bool IsComplete

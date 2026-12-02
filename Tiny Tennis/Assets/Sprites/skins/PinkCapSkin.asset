@@ -12,7 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6a791a88200d4a245be11ae916fe702a, type: 3}
   m_Name: PinkCapSkin
   m_EditorClassIdentifier: 
-  displayName: Pinkcap
+  displayName: "\u041A\u0440\u0438\u0441\u0442\u0438\u0430\u043D"
+  displayNameRu: "\u041A\u0440\u0438\u0441\u0442\u0438\u0430\u043D"
+  displayNameEn: Kristian
   portrait: {fileID: -6823401910282771389, guid: d8faeacfdbd0ea74bbb8c090c1a8c647, type: 3}
   idleClip: {fileID: 7400000, guid: ba310d28e7db25e45a245c83017dbab7, type: 2}
   walkClip: {fileID: 7400000, guid: cca78ec81f62704408feda54f1144982, type: 2}

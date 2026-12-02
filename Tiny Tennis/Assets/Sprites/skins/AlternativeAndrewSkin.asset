@@ -12,7 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6a791a88200d4a245be11ae916fe702a, type: 3}
   m_Name: AlternativeAndrewSkin
   m_EditorClassIdentifier: 
-  displayName: Alternative Andrew
+  displayName: "\u0410\u043B\u044C\u0442\u0435\u0440\u043D\u0430\u0442\u0438\u0432\u043D\u044B\u0439
+    \u0410\u043D\u0434\u0440\u0435\u0439"
+  displayNameRu: "\u0410\u043B\u044C\u0442\u0435\u0440\u043D\u0430\u0442\u0438\u0432\u043D\u044B\u0439
+    \u0410\u043D\u0434\u0440\u0435\u0439"
+  displayNameEn: Alternative Andrew
   portrait: {fileID: -1900042755779203001, guid: 702427ab72c6a004eb1c1991ca0654a2, type: 3}
   idleClip: {fileID: 7400000, guid: 1e5c12287acba9949a32ac99629c002c, type: 2}
   walkClip: {fileID: 7400000, guid: 88bb2852ff81cd54594a87b2067234bd, type: 2}

@@ -12,7 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6a791a88200d4a245be11ae916fe702a, type: 3}
   m_Name: ElizabetSkin
   m_EditorClassIdentifier: 
-  displayName: Elizabet
+  displayName: "\u042D\u043B\u0438\u0437\u0430\u0431\u0435\u0442"
+  displayNameRu: "\u042D\u043B\u0438\u0437\u0430\u0431\u0435\u0442"
+  displayNameEn: Elisabet
   portrait: {fileID: -926616847758132027, guid: b37c089f000c0f7479661aa558d68107, type: 3}
   idleClip: {fileID: 7400000, guid: 711ec56c35d6bbb4cad49b92d6f0bf8c, type: 2}
   walkClip: {fileID: 7400000, guid: 0906dc64a8b4b924a8de1fba05a219ed, type: 2}

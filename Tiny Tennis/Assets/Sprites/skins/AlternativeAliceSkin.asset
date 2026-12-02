@@ -12,7 +12,11 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6a791a88200d4a245be11ae916fe702a, type: 3}
   m_Name: AlternativeAliceSkin
   m_EditorClassIdentifier: 
-  displayName: Alternative Alice
+  displayName: "\u0410\u043B\u044C\u0442\u0435\u0440\u043D\u0430\u0442\u0438\u0432\u043D\u0430\u044F
+    \u0410\u043B\u0438\u0441\u0430"
+  displayNameRu: "\u0410\u043B\u044C\u0442\u0435\u0440\u043D\u0430\u0442\u0438\u0432\u043D\u0430\u044F
+    \u0410\u043B\u0438\u0441\u0430"
+  displayNameEn: Alternative Alice
   portrait: {fileID: -969229680500988330, guid: 5f13b0eaea9fa3e41b2f28b45626e0a5, type: 3}
   idleClip: {fileID: 7400000, guid: f640c789f9a128a4e94a78e852a5fe9e, type: 2}
   walkClip: {fileID: 7400000, guid: 219741e7933f3b74084686b4a9fe2b83, type: 2}

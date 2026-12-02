@@ -44,6 +44,22 @@ public static class MenuSetup
     private static readonly Color HudTextColor = new Color(0.12f, 0.13f, 0.16f, 1f);
     private static readonly Color HudShadowColor = new Color(1f, 1f, 1f, 0.55f);
 
+    // Карточка персонажа на экране выбора
+    private const string FramePath = "Assets/Sprites/ui/ava_frame.png";
+    private const string FontPath = "Assets/webfontkit-BoldPixels/boldpixels.ttf";
+
+    private static Font PixelFont;
+    private const int GridColumns = 8;
+    private const int GridRows = 4;
+    private const float SkinSpacing = 8f;
+    private const float SkinCellWidth = 150f;
+    private const float SkinFrameHeight = 177f;   // пропорции ava_frame 220x260
+    private const float SkinNameHeight = 34f;
+    private const float SkinCellHeight = SkinFrameHeight + SkinNameHeight;
+    private const float SkinFrameInset = 6f;
+    private const int SkinNameFont = 16;
+    private static readonly Color SkinCardColor = new Color(0.16f, 0.17f, 0.22f, 1f);
+
     /// <summary>Фон игровой сцены: светло-серый, чтобы не мешал.</summary>
     private static readonly Color GameBackgroundColor = new Color(0.80f, 0.81f, 0.83f, 1f);
 
@@ -124,6 +140,8 @@ public static class MenuSetup
         // ---- 1.5 спрайты кнопок (нарезаны из атласов в отдельные файлы)
         ConfigureButtonSprites();
         ConfigureBackgroundImporter();
+        ConfigureSpriteImporter(FramePath);
+        ConfigurePixelFont();
         Sprite backdropSprite = AssetDatabase.LoadAssetAtPath<Sprite>(BackgroundPath);
         if (backdropSprite == null) Log("[WARN] не найден фон " + BackgroundPath);
 
@@ -180,7 +198,7 @@ public static class MenuSetup
 
         // ---- 5. главное меню
         RectTransform rootContent = CreateContent(panels["MainMenuRoot"].transform);
-        CreateText(rootContent, "TINY TENNIS", 54, new Vector2(700, 80), textProto, "title", TextAnchor.MiddleCenter);
+        CreateText(rootContent, "TINY TENNIS", 48, new Vector2(700, 80), textProto, "title", TextAnchor.MiddleCenter);
         CreateGap(rootContent, 24);
         CreateButton(rootContent, "start_game", "Button \"Start Game\"", ButtonSize, buttonProto, menu.OpenStartGame);
         CreateButton(rootContent, "settings", "Button \"Settings\"", ButtonSize, buttonProto, menu.OpenSettings);
@@ -224,7 +242,7 @@ public static class MenuSetup
 
         // ---- 11. Placeholder
         RectTransform placeholderContent = CreateContent(panels["PlaceholderPanel"].transform);
-        Text placeholderText = CreateText(placeholderContent, "В разработке", 28, new Vector2(700, 80), textProto, null, TextAnchor.MiddleCenter);
+        Text placeholderText = CreateText(placeholderContent, "В разработке", 24, new Vector2(700, 80), textProto, null, TextAnchor.MiddleCenter);
         CreateGap(placeholderContent, 20);
         CreateButton(placeholderContent, "back", "Button \"Back\"", SmallButtonSize, buttonProto, menu.GoBack);
         ArrangeChildren(placeholderContent, 16f);
@@ -273,7 +291,7 @@ public static class MenuSetup
     private static void BuildModePanel(GameObject panel, string titleKey, UnityAction openSelect, GameObject buttonProto, Text textProto, MainMenuManager menu)
     {
         RectTransform content = CreateContent(panel.transform);
-        CreateText(content, LanguageManager.Get(titleKey), 40, new Vector2(600, 70), textProto, titleKey, TextAnchor.MiddleCenter);
+        CreateText(content, LanguageManager.Get(titleKey), 34, new Vector2(600, 70), textProto, titleKey, TextAnchor.MiddleCenter);
         CreateGap(content, 18);
         CreateButton(content, "select_character", "Button \"Select Character\"", ButtonSize, buttonProto, openSelect);
         CreateButton(content, "back", "Button \"Back\"", SmallButtonSize, buttonProto, menu.GoBack);
@@ -287,33 +305,31 @@ public static class MenuSetup
 
         RectTransform panelRect = (RectTransform)panel.transform;
 
-        // Заголовок
-        Text title = CreateText(panelRect, "Выберите персонажа", 34, new Vector2(900, 60), textProto, "choose_character", TextAnchor.MiddleCenter);
-        Place(title.rectTransform, new Vector2(0, 400));
+        Text title = CreateText(panelRect, "Выберите персонажа", 32, new Vector2(900, 60), textProto, "choose_character", TextAnchor.MiddleCenter);
+        Place(title.rectTransform, new Vector2(0, 480));
 
-        // Сетка портретов
+        // Сетка карточек персонажей
         var gridObject = new GameObject("Grid", typeof(RectTransform), typeof(GridLayoutGroup));
         gridObject.transform.SetParent(panelRect, false);
         var gridRect = (RectTransform)gridObject.transform;
         gridRect.anchorMin = new Vector2(0.5f, 0.5f);
         gridRect.anchorMax = new Vector2(0.5f, 0.5f);
         gridRect.pivot = new Vector2(0.5f, 0.5f);
-        gridRect.sizeDelta = new Vector2(1060f, 560f);
-        gridRect.anchoredPosition = new Vector2(0f, 40f);
+        gridRect.sizeDelta = new Vector2(GridColumns * SkinCellWidth + (GridColumns - 1) * SkinSpacing,
+            GridRows * SkinCellHeight + (GridRows - 1) * SkinSpacing);
+        gridRect.anchoredPosition = new Vector2(0f, 0f);
 
         var grid = gridObject.GetComponent<GridLayoutGroup>();
-        grid.cellSize = new Vector2(118f, 128f);
-        grid.spacing = new Vector2(12f, 12f);
+        grid.cellSize = new Vector2(SkinCellWidth, SkinCellHeight);
+        grid.spacing = new Vector2(SkinSpacing, SkinSpacing);
         grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-        grid.constraintCount = 8;
+        grid.constraintCount = GridColumns;
         grid.childAlignment = TextAnchor.UpperCenter;
 
-        // Шаблон кнопки скина
-        GameObject skinTemplate = CreateSkinButtonTemplate(panelRect, buttonProto, textProto);
+        GameObject skinTemplate = CreateSkinButtonTemplate(panelRect, textProto);
 
-        // Назад
         Button back = CreateButton(panelRect, "back", "Button \"Back\"", SmallButtonSize, buttonProto, menu.GoBack);
-        Place(back.GetComponent<RectTransform>(), new Vector2(0, -410));
+        Place(back.GetComponent<RectTransform>(), new Vector2(0, -490));
 
         SetRef(select, "buttonTemplate", skinTemplate);
         SetRef(select, "grid", gridRect);
@@ -324,68 +340,108 @@ public static class MenuSetup
         return select;
     }
 
-    private static GameObject CreateSkinButtonTemplate(RectTransform parent, GameObject buttonProto, Text textProto)
+    /// <summary>
+    /// Карточка персонажа: тёмная подложка, портрет внутри рамки ava_frame и подпись снизу.
+    /// Собирается с нуля — клонирование кнопок оставляло лишние RawImage и белые квадраты.
+    /// </summary>
+    private static GameObject CreateSkinButtonTemplate(RectTransform parent, Text textProto)
     {
-        GameObject template = Clone(buttonProto, parent, "SkinButtonTemplate");
-        var rect = (RectTransform)template.transform;
-        rect.sizeDelta = new Vector2(118f, 128f);
+        var root = new GameObject("SkinButtonTemplate",
+            typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
+        root.transform.SetParent(parent, false);
 
-        var image = template.GetComponent<Image>();
-        if (image != null)
-        {
-            image.sprite = null;
-            image.color = new Color(0.12f, 0.14f, 0.2f, 1f);
-            image.preserveAspect = false;
-            image.type = Image.Type.Simple;
-        }
+        var rect = (RectTransform)root.transform;
+        rect.anchorMin = new Vector2(0.5f, 0.5f);
+        rect.anchorMax = new Vector2(0.5f, 0.5f);
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.sizeDelta = new Vector2(SkinCellWidth, SkinCellHeight);
 
-        ApplyButtonColors(template.GetComponent<Button>(),
-            Color.white, new Color(0.78f, 0.84f, 1f), new Color(0.65f, 0.70f, 0.9f), image != null ? image.color : Color.white);
+        var background = root.GetComponent<Image>();
+        background.sprite = null;
+        background.color = SkinCardColor;
+        background.raycastTarget = true;
 
-        // Портрет — отдельный дочерний Image, чтобы подпись не лежала на лице
+        var button = root.GetComponent<Button>();
+        button.targetGraphic = background;
+        ApplyButtonColors(button,
+            Color.white,
+            new Color(0.85f, 0.87f, 0.95f),
+            new Color(0.70f, 0.72f, 0.80f),
+            SkinCardColor);
+
+        // Область рамки: сверху, высота = пропорции ava_frame
+        var frameAreaObject = new GameObject("FrameArea", typeof(RectTransform));
+        frameAreaObject.transform.SetParent(root.transform, false);
+        var frameArea = (RectTransform)frameAreaObject.transform;
+        frameArea.anchorMin = new Vector2(0f, 1f);
+        frameArea.anchorMax = new Vector2(1f, 1f);
+        frameArea.pivot = new Vector2(0.5f, 1f);
+        frameArea.sizeDelta = new Vector2(0f, SkinFrameHeight);
+        frameArea.anchoredPosition = Vector2.zero;
+
+        // Портрет — внутри рамки, с отступом под её толщину
         var portraitObject = new GameObject("Portrait", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
-        portraitObject.transform.SetParent(template.transform, false);
-
+        portraitObject.transform.SetParent(frameAreaObject.transform, false);
         var portraitRect = (RectTransform)portraitObject.transform;
         portraitRect.anchorMin = Vector2.zero;
         portraitRect.anchorMax = Vector2.one;
-        portraitRect.offsetMin = new Vector2(2f, 32f);
-        portraitRect.offsetMax = new Vector2(-2f, -2f);
+        portraitRect.offsetMin = new Vector2(SkinFrameInset, SkinFrameInset);
+        portraitRect.offsetMax = new Vector2(-SkinFrameInset, -SkinFrameInset);
 
         var portraitImage = portraitObject.GetComponent<Image>();
+        portraitImage.sprite = null;
         portraitImage.color = Color.white;
-        portraitImage.raycastTarget = false;
         portraitImage.preserveAspect = true;
+        portraitImage.raycastTarget = false;
 
-        // Подпись — тонкая полоска снизу
-        Text label = template.GetComponentInChildren<Text>(true);
-        if (label != null)
+        // Рамка рисуется поверх портрета
+        Sprite frameSprite = AssetDatabase.LoadAssetAtPath<Sprite>(FramePath);
+        if (frameSprite != null)
         {
-            var labelRect = label.rectTransform;
-            labelRect.anchorMin = new Vector2(0f, 0f);
-            labelRect.anchorMax = new Vector2(1f, 0f);
-            labelRect.pivot = new Vector2(0.5f, 0f);
-            labelRect.offsetMin = new Vector2(2f, 1f);
-            labelRect.offsetMax = new Vector2(-2f, 30f);
-            label.fontSize = 11;
-            label.resizeTextForBestFit = false;
-            label.alignment = TextAnchor.MiddleCenter;
-            label.horizontalOverflow = HorizontalWrapMode.Wrap;
-            label.verticalOverflow = VerticalWrapMode.Truncate;
-            label.color = Color.white;
-            label.text = "Имя";
-            AddShadow(label.gameObject);
+            var frameObject = new GameObject("Frame", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+            frameObject.transform.SetParent(frameAreaObject.transform, false);
+            var frameRect = (RectTransform)frameObject.transform;
+            frameRect.anchorMin = Vector2.zero;
+            frameRect.anchorMax = Vector2.one;
+            frameRect.offsetMin = Vector2.zero;
+            frameRect.offsetMax = Vector2.zero;
 
-            // Клон унаследовал LocalizedText от кнопки-эталона — он затирал бы имя персонажа
-            var stray = label.GetComponent<LocalizedText>();
-            if (stray != null) UnityEngine.Object.DestroyImmediate(stray);
+            var frameImage = frameObject.GetComponent<Image>();
+            frameImage.sprite = frameSprite;
+            frameImage.type = Image.Type.Simple;
+            frameImage.preserveAspect = false;
+            frameImage.raycastTarget = false;
+        }
+        else
+        {
+            Log("[WARN] не найдена рамка " + FramePath);
         }
 
-        template.SetActive(false);
+        // Подпись под рамкой
+        var nameObject = new GameObject("Name", typeof(RectTransform), typeof(CanvasRenderer), typeof(Text));
+        nameObject.transform.SetParent(root.transform, false);
+        var nameRect = (RectTransform)nameObject.transform;
+        nameRect.anchorMin = new Vector2(0f, 0f);
+        nameRect.anchorMax = new Vector2(1f, 0f);
+        nameRect.pivot = new Vector2(0.5f, 0f);
+        nameRect.offsetMin = new Vector2(2f, 2f);
+        nameRect.offsetMax = new Vector2(-2f, SkinNameHeight - 2f);
 
-        // У клона могли остаться persistent-слушатели от кнопки-эталона
-        ClearListeners(template.GetComponent<Button>());
-        return template;
+        var label = nameObject.GetComponent<Text>();
+        label.font = PixelFont != null ? PixelFont
+            : (textProto.font != null ? textProto.font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"));
+        label.fontSize = SkinNameFont;
+        label.resizeTextForBestFit = false;
+        label.alignment = TextAnchor.MiddleCenter;
+        label.horizontalOverflow = HorizontalWrapMode.Wrap;
+        label.verticalOverflow = VerticalWrapMode.Truncate;
+        label.raycastTarget = false;
+        label.color = Color.white;
+        label.text = "Имя";
+        AddShadow(label.gameObject);
+
+        root.SetActive(false);
+        return root;
     }
 
     // ============================================================== Settings
@@ -414,7 +470,7 @@ public static class MenuSetup
             if (isCaption) UnityEngine.Object.DestroyImmediate(child.gameObject);
         }
 
-        Text title = CreateText(rect, "Настройки", 40, new Vector2(600, 70), textProto, "settings", TextAnchor.MiddleCenter);
+        Text title = CreateText(rect, "Настройки", 32, new Vector2(600, 70), textProto, "settings", TextAnchor.MiddleCenter);
         title.gameObject.name = "TT_Title";
         Place(title.rectTransform, new Vector2(0, 350));
 
@@ -428,10 +484,10 @@ public static class MenuSetup
         if (fullscreen != null) { Size(fullscreen, 460f, 30f); Place((RectTransform)fullscreen, new Vector2(0, 35)); }
         if (language != null) { Size(language, 460f, 42f); Place((RectTransform)language, new Vector2(0, -195)); }
 
-        Text musicCaption = CreateText(rect, "Музыка", 22, new Vector2(460, 30), textProto, "music", TextAnchor.MiddleLeft, new Vector2(0, 245));
-        Text soundsCaption = CreateText(rect, "Звуки", 22, new Vector2(460, 30), textProto, "sounds", TextAnchor.MiddleLeft, new Vector2(0, 150));
-        Text resolutionCaption = CreateText(rect, "Разрешение", 22, new Vector2(460, 30), textProto, "resolution", TextAnchor.MiddleLeft, new Vector2(0, -30));
-        Text languageCaption = CreateText(rect, "Язык", 22, new Vector2(460, 30), textProto, "language", TextAnchor.MiddleLeft, new Vector2(0, -150));
+        Text musicCaption = CreateText(rect, "Музыка", 24, new Vector2(460, 30), textProto, "music", TextAnchor.MiddleLeft, new Vector2(0, 245));
+        Text soundsCaption = CreateText(rect, "Звуки", 24, new Vector2(460, 30), textProto, "sounds", TextAnchor.MiddleLeft, new Vector2(0, 150));
+        Text resolutionCaption = CreateText(rect, "Разрешение", 24, new Vector2(460, 30), textProto, "resolution", TextAnchor.MiddleLeft, new Vector2(0, -30));
+        Text languageCaption = CreateText(rect, "Язык", 24, new Vector2(460, 30), textProto, "language", TextAnchor.MiddleLeft, new Vector2(0, -150));
 
         musicCaption.gameObject.name = "TT_Caption_Music";
         soundsCaption.gameObject.name = "TT_Caption_Sounds";
@@ -444,7 +500,7 @@ public static class MenuSetup
             if (toggleLabel != null)
             {
                 toggleLabel.color = MenuTextColor;
-                toggleLabel.fontSize = 22;
+                toggleLabel.fontSize = 24;
                 toggleLabel.alignment = TextAnchor.MiddleLeft;
                 toggleLabel.resizeTextForBestFit = false;
                 AddShadow(toggleLabel.gameObject);
@@ -482,6 +538,9 @@ public static class MenuSetup
 
         Button back = CreateButton(rect, "back", "Button \"Back\"", SmallButtonSize, buttonProto, menu.GoBack);
         Place(back.GetComponent<RectTransform>(), new Vector2(0, -345));
+
+        // Пиксельный шрифт для всех подписей панели (тумблер, дропдауны, заголовки)
+        ApplyFontRecursive(panel.transform);
     }
 
     /// <summary>Клонирует дропдаун и заполняет его списком разрешений.</summary>
@@ -559,7 +618,8 @@ public static class MenuSetup
         if (score != null)
         {
             Text scoreText = score.GetComponent<Text>();
-            scoreText.fontSize = 46;
+            scoreText.fontSize = 48;
+            if (PixelFont != null) scoreText.font = PixelFont;
             scoreText.alignment = TextAnchor.MiddleCenter;
             scoreText.color = HudTextColor;
             AddShadow(scoreText.gameObject, HudShadowColor);
@@ -570,7 +630,8 @@ public static class MenuSetup
         if (rally != null)
         {
             Text rallyText = rally.GetComponent<Text>();
-            rallyText.fontSize = 20;
+            rallyText.fontSize = 24;
+            if (PixelFont != null) rallyText.font = PixelFont;
             rallyText.alignment = TextAnchor.MiddleCenter;
             rallyText.color = HudTextColor;
             AddShadow(rallyText.gameObject, HudShadowColor);
@@ -578,7 +639,7 @@ public static class MenuSetup
                 new Vector2(0f, -94f), new Vector2(600f, 34f));
         }
 
-        Text serve = CreateText((RectTransform)hudObject.transform, "Подача: вы", 20, new Vector2(360, 34), textProto, null, TextAnchor.MiddleLeft);
+        Text serve = CreateText((RectTransform)hudObject.transform, "Подача: вы", 24, new Vector2(360, 34), textProto, null, TextAnchor.MiddleLeft);
         serve.gameObject.name = "TT_ServeText";
         serve.color = HudTextColor;
         AddShadow(serve.gameObject, HudShadowColor);
@@ -809,6 +870,36 @@ public static class MenuSetup
         Log($"Спрайты кнопок: {count} файлов в {ButtonFolder}");
     }
 
+    /// <summary>Импорт пиксельного шрифта: hinted raster, чтобы пиксели не мылились.</summary>
+    private static void ConfigurePixelFont()
+    {
+        var importer = AssetImporter.GetAtPath(FontPath) as TrueTypeFontImporter;
+        if (importer == null)
+        {
+            Log("[WARN] не найден шрифт " + FontPath);
+            return;
+        }
+
+        importer.fontSize = 16;
+        importer.fontRenderingMode = FontRenderingMode.HintedRaster;
+        importer.characterPadding = 1;
+        importer.characterSpacing = 0;
+        importer.includeFontData = true;
+        importer.SaveAndReimport();
+
+        PixelFont = AssetDatabase.LoadAssetAtPath<Font>(FontPath);
+        Log($"Шрифт: {(PixelFont != null ? PixelFont.name : "НЕ ЗАГРУЖЕН")}");
+    }
+
+    /// <summary>Ставит пиксельный шрифт всем Text внутри объекта.</summary>
+    private static void ApplyFontRecursive(Transform root)
+    {
+        if (PixelFont == null || root == null) return;
+
+        foreach (Text text in root.GetComponentsInChildren<Text>(true))
+            text.font = PixelFont;
+    }
+
     private static void ConfigureSpriteImporter(string path)
     {
         var importer = AssetImporter.GetAtPath(path) as TextureImporter;
@@ -888,7 +979,8 @@ public static class MenuSetup
         if (position.HasValue) rect.anchoredPosition = position.Value;
 
         var text = textObject.GetComponent<Text>();
-        text.font = proto.font != null ? proto.font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+        text.font = PixelFont != null ? PixelFont
+            : (proto.font != null ? proto.font : Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf"));
         text.fontSize = fontSize;
         text.color = color ?? MenuTextColor;
         text.alignment = anchor;

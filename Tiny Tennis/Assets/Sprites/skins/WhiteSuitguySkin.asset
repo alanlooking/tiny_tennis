@@ -12,7 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6a791a88200d4a245be11ae916fe702a, type: 3}
   m_Name: WhiteSuitguySkin
   m_EditorClassIdentifier: 
-  displayName: White Suitguy
+  displayName: "\u0420\u043E\u043C\u0430\u043D"
+  displayNameRu: "\u0420\u043E\u043C\u0430\u043D"
+  displayNameEn: Roman
   portrait: {fileID: 6215661361250546291, guid: 57638267fd8d7134bb7b3a5c7374b20c, type: 3}
   idleClip: {fileID: 7400000, guid: 8364036ef4c128d4489be97dabddbbda, type: 2}
   walkClip: {fileID: 7400000, guid: 15ffce33d19a54a409c224dbd6fda5f1, type: 2}

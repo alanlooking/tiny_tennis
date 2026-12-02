@@ -12,7 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6a791a88200d4a245be11ae916fe702a, type: 3}
   m_Name: BlondeguySkin
   m_EditorClassIdentifier: 
-  displayName: Blondeguy
+  displayName: "\u041F\u0430\u0432\u0435\u043B"
+  displayNameRu: "\u041F\u0430\u0432\u0435\u043B"
+  displayNameEn: Paul
   portrait: {fileID: 5311518700113882398, guid: 4053de1906f0769409993d429c52ce6c, type: 3}
   idleClip: {fileID: 7400000, guid: c4d95c4e75dfcf84fb6d69b767fef2fc, type: 2}
   walkClip: {fileID: 7400000, guid: 0166b75a302016b4ebcddd9ba8ee8038, type: 2}

@@ -256,6 +256,62 @@ public static class PlaySmokeTest
 
         GameObject grid = FindAny("Grid");
         Check(grid != null, "Сетка портретов есть");
+
+        if (grid != null && grid.transform.childCount > 0)
+        {
+            GameObject card = grid.transform.GetChild(0).gameObject;
+
+            Image portrait = null;
+            foreach (Image image in card.GetComponentsInChildren<Image>(true))
+                if (image.gameObject.name == "Portrait") { portrait = image; break; }
+
+            Check(portrait != null && portrait.sprite != null,
+                "Портрет в карточке: " + (portrait != null && portrait.sprite != null ? portrait.sprite.name : "НЕТ"));
+
+            Check(card.transform.Find("FrameArea/Frame") != null, "Рамка карточки на месте");
+
+            Text label = card.GetComponentInChildren<Text>(true);
+            Check(label != null && label.fontSize >= 16, "Подпись карточки, размер=" + (label != null ? label.fontSize : 0));
+
+            // Имя на карточке должно совпадать с русским именем скина (names.txt)
+            var selectScreen = UnityEngine.Object.FindFirstObjectByType<CharacterSelectScreen>();
+            bool nameMatches = false;
+            if (selectScreen != null && label != null)
+            {
+                foreach (CharacterSkin skin in selectScreen.AvailableSkins)
+                {
+                    if (skin == null) continue;
+                    if (skin.GetDisplayName(true) == label.text) { nameMatches = true; break; }
+                }
+            }
+            Check(nameMatches, "Имя карточки на русском: " + (label != null ? label.text : "?"));
+
+            // Оба языка имён заполнены из names.txt
+            bool hasRu = false, hasEn = false;
+            if (selectScreen != null)
+            {
+                foreach (CharacterSkin skin in selectScreen.AvailableSkins)
+                {
+                    if (skin == null) continue;
+                    if (skin.GetDisplayName(true) == "\u041b\u0438\u0430\u043c") hasRu = true;
+                    if (skin.GetDisplayName(false) == "Liam") hasEn = true;
+                }
+            }
+            Check(hasRu && hasEn, "Имена из names.txt: RU " + hasRu + ", EN " + hasEn);
+        }
+
+        // Пиксельный шрифт должен стоять на всех текстах меню
+        GameObject menuCanvas = FindAny("MainMenu");
+        if (menuCanvas != null)
+        {
+            Text[] allTexts = menuCanvas.GetComponentsInChildren<Text>(true);
+            int wrongFont = 0;
+            foreach (Text text in allTexts)
+                if (text.font == null || text.font.name != "boldpixels") wrongFont++;
+
+            Check(allTexts.Length > 0 && wrongFont == 0,
+                "Пиксельный шрифт: текстов=" + allTexts.Length + ", не на нём=" + wrongFont);
+        }
         if (grid != null)
         {
             var buttons = grid.GetComponentsInChildren<Button>(true);

@@ -12,7 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6a791a88200d4a245be11ae916fe702a, type: 3}
   m_Name: MaskmanSkin
   m_EditorClassIdentifier: 
-  displayName: Maskman
+  displayName: "\u041C\u044D\u0439\u0441\u043E\u043D"
+  displayNameRu: "\u041C\u044D\u0439\u0441\u043E\u043D"
+  displayNameEn: Mason
   portrait: {fileID: 9075319438746989360, guid: 7eb4bfae33fa19643a36c7882e9f28b2, type: 3}
   idleClip: {fileID: 7400000, guid: 62b393052334d994eaa3f142589606ca, type: 2}
   walkClip: {fileID: 7400000, guid: d056265eac52524459abe47aff270806, type: 2}

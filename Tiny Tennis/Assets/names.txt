@@ -1,0 +1,35 @@
+Имена персонажей написаны в след.порядке: 
+как есть сейчас/как должно быть в русской раскладке/как должно быть в английской раскладке
+
+Afroguy / Лиам / Liam
+Alan / Алан / Alan
+Alice / Алиса / Alice
+Alternative_alan / Альтернативный Алан / Alternative Alan
+Alternative_alice / Альтернативная Алиса / Alternative Alice
+alternative_andrew / Альтернативный Андрей / Alternative Andrew
+alternative_asianguy / Альтернативный Ноа / Alternative Noah
+alternative_hairlessguy / Альтернативный Итан / Alternative Ethan
+alternative_pinkgirl / Альтернативная Анастасия / Alternative Anastasia
+andrew / Андрей / Andrew
+asianguy / Ноа / Noah
+bandageguy / Генри / Henry
+blondeguy / Павел / Paul
+brunettegirl / Евгения / Eugenia
+catgirl / Оливия / Olivia
+elizabet / Элизабет / Elisabet
+emma / Эмма / Emma
+evelina / Эвелина / Evelina
+hairless_guy / Итан / Ethan
+hairless_suitguy / Лео / Leo
+helmetguy / Габриэль / Gabriel
+kingboy / Король Теодор / King Theodore
+maskman / Мэйсон / Mason
+orangecap / Бэн / Ban
+pinkcap / Кристиан / Kristian
+pinkgirl / Анастасия / Anastasia
+pumpkinjack / Тыква Джек / Pumpkin Jack
+redhelmetguy / Уильям / William
+suitguy / Камиль / Kamil
+white_bandageguy / Лукас / Lucas
+white_suitguy / Роман / Roman
+witchgirl / Луна / Luna

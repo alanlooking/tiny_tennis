@@ -12,7 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6a791a88200d4a245be11ae916fe702a, type: 3}
   m_Name: EvelinaSkin
   m_EditorClassIdentifier: 
-  displayName: Evelina
+  displayName: "\u042D\u0432\u0435\u043B\u0438\u043D\u0430"
+  displayNameRu: "\u042D\u0432\u0435\u043B\u0438\u043D\u0430"
+  displayNameEn: Evelina
   portrait: {fileID: 6681988034323204365, guid: b87b4a0442bb0e24b842249d5e4d5c44, type: 3}
   idleClip: {fileID: 7400000, guid: f3e4489ceb9b1964a9a4e9a4aa22501d, type: 2}
   walkClip: {fileID: 7400000, guid: 898473a76d7bf764db804bf0b17cd6a9, type: 2}

@@ -12,7 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6a791a88200d4a245be11ae916fe702a, type: 3}
   m_Name: BrunettegirlSkin
   m_EditorClassIdentifier: 
-  displayName: Brunettegirl
+  displayName: "\u0415\u0432\u0433\u0435\u043D\u0438\u044F"
+  displayNameRu: "\u0415\u0432\u0433\u0435\u043D\u0438\u044F"
+  displayNameEn: Eugenia
   portrait: {fileID: -1441519305037789504, guid: e8e999ef08e1a7b4086bd41954157130, type: 3}
   idleClip: {fileID: 7400000, guid: 65241cb22cf92f44c816e169bfe910e8, type: 2}
   walkClip: {fileID: 7400000, guid: 79df389502f647a4fabea96631b86fba, type: 2}

@@ -12,7 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6a791a88200d4a245be11ae916fe702a, type: 3}
   m_Name: KingBoySkin
   m_EditorClassIdentifier: 
-  displayName: Kingboy
+  displayName: "\u041A\u043E\u0440\u043E\u043B\u044C \u0422\u0435\u043E\u0434\u043E\u0440"
+  displayNameRu: "\u041A\u043E\u0440\u043E\u043B\u044C \u0422\u0435\u043E\u0434\u043E\u0440"
+  displayNameEn: King Theodore
   portrait: {fileID: -9008059826742669071, guid: 25cf96ee158517f4b9c294b3a42ed416, type: 3}
   idleClip: {fileID: 7400000, guid: 84a61ec43d3c8024bba16cc74618bc02, type: 2}
   walkClip: {fileID: 7400000, guid: be1761edd2fac3b4e9bedf3503323deb, type: 2}

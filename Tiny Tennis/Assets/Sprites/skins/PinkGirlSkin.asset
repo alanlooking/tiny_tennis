@@ -12,7 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6a791a88200d4a245be11ae916fe702a, type: 3}
   m_Name: PinkGirlSkin
   m_EditorClassIdentifier: 
-  displayName: Pinkgirl
+  displayName: "\u0410\u043D\u0430\u0441\u0442\u0430\u0441\u0438\u044F"
+  displayNameRu: "\u0410\u043D\u0430\u0441\u0442\u0430\u0441\u0438\u044F"
+  displayNameEn: Anastasia
   portrait: {fileID: -4385185398742337721, guid: c6c2157ff690e504cbf84eff2ac96676, type: 3}
   idleClip: {fileID: 7400000, guid: ad9feaab0cbbc734995d5e6752718683, type: 2}
   walkClip: {fileID: 7400000, guid: 1a3b1158114a61a45a972f4dbb4b766d, type: 2}

@@ -12,7 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6a791a88200d4a245be11ae916fe702a, type: 3}
   m_Name: WhiteBandageguySkin
   m_EditorClassIdentifier: 
-  displayName: White Bandageguy
+  displayName: "\u041B\u0443\u043A\u0430\u0441"
+  displayNameRu: "\u041B\u0443\u043A\u0430\u0441"
+  displayNameEn: Lucas
   portrait: {fileID: -8184572208113664611, guid: 054a252dea12dec49b7983547011eefe, type: 3}
   idleClip: {fileID: 7400000, guid: ff88d763be3f1494eb81eb6eae2e9d8f, type: 2}
   walkClip: {fileID: 7400000, guid: b962a58e15136884e8437d7061851da0, type: 2}

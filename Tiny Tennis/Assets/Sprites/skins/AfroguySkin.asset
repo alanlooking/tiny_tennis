@@ -12,7 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 6a791a88200d4a245be11ae916fe702a, type: 3}
   m_Name: AfroguySkin
   m_EditorClassIdentifier: 
-  displayName: Afroguy
+  displayName: "\u041B\u0438\u0430\u043C"
+  displayNameRu: "\u041B\u0438\u0430\u043C"
+  displayNameEn: Liam
   portrait: {fileID: -1060139166761339976, guid: d77701f47666b294eaa933eca5553845, type: 3}
   idleClip: {fileID: 7400000, guid: 34c88217749354748b250813d8e2a45d, type: 2}
   walkClip: {fileID: 7400000, guid: f88d9ec31f1484b46a2f9cf709e9105f, type: 2}
