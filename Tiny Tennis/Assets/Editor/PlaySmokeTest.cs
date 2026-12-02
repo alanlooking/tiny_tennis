@@ -654,7 +654,13 @@ public static class PlaySmokeTest
         {
             int levelButtons = 0;
             foreach (Button b in levels.GetComponentsInChildren<Button>(false)) levelButtons++;
-            Check(levelButtons >= 10, "Кнопок уровней: " + levelButtons + " (9 + назад)");
+            Check(levelButtons == 10, "Кнопок уровней: " + levelButtons + " (9 иконок + назад)");
+
+            Check(levels.GetComponent<StoryLevelButtons>() != null, "Компонент доступности уровней есть");
+            Check(story.IsLevelUnlocked(0), "Уровень 1 открыт");
+            if (story.MaxUnlockedLevel + 1 < StoryManager.LevelCount)
+                Check(!story.IsLevelUnlocked(story.MaxUnlockedLevel + 1),
+                    "Уровень " + (story.MaxUnlockedLevel + 2) + " заблокирован (открыт до " + (story.MaxUnlockedLevel + 1) + ")");
         }
 
         Finish(failures == 0 ? 0 : 1);

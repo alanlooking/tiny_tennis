@@ -33,7 +33,12 @@ public class StoryManager : MonoBehaviour
     /// <summary>С какого уровня стартовать после выбора персонажа и сложности.</summary>
     public int PendingStartLevel { get; set; }
 
+    private const string PrefsKey = "Story_MaxUnlockedLevel";
+
     private readonly int[] order = new int[LevelCount];
+
+    /// <summary>Самый дальний открытый уровень (0..8). Хранится между запусками.</summary>
+    public int MaxUnlockedLevel { get; private set; }
 
     private void Awake()
     {
@@ -44,6 +49,8 @@ public class StoryManager : MonoBehaviour
         }
 
         Instance = this;
+
+        MaxUnlockedLevel = Mathf.Clamp(PlayerPrefs.GetInt(PrefsKey, 0), 0, LevelCount - 1);
 
         for (int i = 0; i < order.Length; i++) order[i] = i;
     }
@@ -81,6 +88,25 @@ public class StoryManager : MonoBehaviour
         Debug.Log("[Story] Порядок уровней: " + string.Join(", ", order));
     }
 
+    /// <summary>Уровень открыт? Выбирать можно только пройденные и следующий за ними.</summary>
+    public bool IsLevelUnlocked(int level)
+    {
+        return level >= 0 && level <= MaxUnlockedLevel;
+    }
+
+    /// <summary>Открыть уровень (после победы на предыдущем).</summary>
+    public void UnlockLevel(int level)
+    {
+        level = Mathf.Clamp(level, 0, LevelCount - 1);
+        if (level <= MaxUnlockedLevel) return;
+
+        MaxUnlockedLevel = level;
+        PlayerPrefs.SetInt(PrefsKey, MaxUnlockedLevel);
+        PlayerPrefs.Save();
+
+        Debug.Log($"[Story] Открыт уровень {MaxUnlockedLevel}");
+    }
+
     public CharacterSkin GetOpponent(int level)
     {
         if (opponents == null || opponents.Length == 0) return null;
@@ -93,7 +119,8 @@ public class StoryManager : MonoBehaviour
     /// <summary>Запускает матч указанного уровня.</summary>
     public void StartLevel(int level)
     {
-        CurrentLevel = Mathf.Clamp(level, 0, LevelCount - 1);
+        // Выше открытого уровня не пускаем
+        CurrentLevel = Mathf.Clamp(level, 0, Mathf.Max(0, MaxUnlockedLevel));
         CharacterSkin opponent = GetOpponent(CurrentLevel);
 
         Debug.Log($"[Story] Уровень {CurrentLevel} против {opponent?.displayName}");
@@ -111,6 +138,8 @@ public class StoryManager : MonoBehaviour
             if (menu != null) menu.ReturnToMenu();
             return;
         }
+
+        UnlockLevel(CurrentLevel + 1);
 
         if (CurrentLevel + 1 < LevelCount)
         {

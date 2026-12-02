@@ -49,6 +49,7 @@ public static class MenuSetup
     private const string FontPath = "Assets/webfontkit-BoldPixels/boldpixels.ttf";
     private const string PlatePath = "Assets/Sprites/ui/btn_plate.png";
     private const string SuperFillPath = "Assets/Sprites/ui/super_bar_fill.png";
+    private const string LevelIconsFolder = "Assets/Sprites/ui/levels";
     private const float PlateWidth = 300f;
     private const float PlateHeight = 56f;
     private const int PlateFont = 24;
@@ -406,9 +407,12 @@ public static class MenuSetup
     /// <summary>Выбор уровня истории: 9 кнопок-плашек с номерами.</summary>
     private static void BuildStoryLevelPanel(GameObject panel, GameObject buttonProto, Text textProto, MainMenuManager menu)
     {
-        RectTransform content = CreateContent(panel.transform);
+        var rect = (RectTransform)panel.transform;
 
-        CreateText(content, "Выбор уровня", 34, new Vector2(700, 60), textProto, "select_level", TextAnchor.MiddleCenter);
+        Text title = CreateText(rect, "Выбор уровня", 34, new Vector2(700, 60), textProto, "select_level", TextAnchor.MiddleCenter);
+        Place(title.rectTransform, new Vector2(0f, 300f));
+
+        ConfigureLevelIcons();
 
         UnityAction[] actions =
         {
@@ -417,12 +421,76 @@ public static class MenuSetup
             menu.ChooseStoryLevel7, menu.ChooseStoryLevel8, menu.ChooseStoryLevel9,
         };
 
-        for (int i = 0; i < StoryManager.LevelCount && i < actions.Length; i++)
-            CreatePlateButton(content, null, $"Button \"Level {i + 1}\"", actions[i], (i + 1).ToString());
+        const float cell = 120f;
+        const float gap = 16f;
+        float step = cell + gap;
+        var buttons = new Button[StoryManager.LevelCount];
 
-        CreateButton(content, "back", "Button \"Back\"", SmallButtonSize, buttonProto, menu.GoBack);
-        ArrangeChildren(content, 8f);
+        for (int i = 0; i < StoryManager.LevelCount && i < actions.Length; i++)
+        {
+            Sprite icon = AssetDatabase.LoadAssetAtPath<Sprite>($"{LevelIconsFolder}/level_{i + 1}.png");
+            Button button = CreateIconButton(rect, icon, actions[i], $"Button \"Level {i + 1}\"");
+
+            int row = i / 3;
+            int col = i % 3;
+            var buttonRect = (RectTransform)button.transform;
+            Place(buttonRect, new Vector2((col - 1) * step, 40f + (1 - row) * step));
+
+            buttons[i] = button;
+        }
+
+        Button back = CreateButton(rect, "back", "Button \"Back\"", SmallButtonSize, buttonProto, menu.GoBack);
+        Place(back.GetComponent<RectTransform>(), new Vector2(0f, -300f));
+
+        var levelButtons = panel.GetComponent<StoryLevelButtons>();
+        if (levelButtons == null) levelButtons = panel.AddComponent<StoryLevelButtons>();
+        SetButtonArray(levelButtons, "levelButtons", buttons);
     }
+
+    /// <summary>Кнопка с иконкой уровня.</summary>
+    private static Button CreateIconButton(RectTransform parent, Sprite icon, UnityAction onClick, string name)
+    {
+        var buttonObject = new GameObject(name,
+            typeof(RectTransform), typeof(CanvasRenderer), typeof(Image), typeof(Button));
+        buttonObject.transform.SetParent(parent, false);
+
+        var rect = (RectTransform)buttonObject.transform;
+        rect.anchorMin = new Vector2(0.5f, 0.5f);
+        rect.anchorMax = new Vector2(0.5f, 0.5f);
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.sizeDelta = new Vector2(120f, 120f);
+
+        var image = buttonObject.GetComponent<Image>();
+        image.sprite = icon;
+        image.type = Image.Type.Simple;
+        image.preserveAspect = true;
+        image.color = Color.white;
+        image.raycastTarget = true;
+
+        var button = buttonObject.GetComponent<Button>();
+        button.targetGraphic = image;
+        ApplyButtonColors(button,
+            Color.white,
+            new Color(0.85f, 0.88f, 1f),
+            new Color(0.70f, 0.72f, 0.85f),
+            Color.white);
+
+        Wire(button, onClick);
+        return button;
+    }
+
+    /// <summary>Импорт иконок уровней.</summary>
+    private static void ConfigureLevelIcons()
+    {
+        foreach (string guid in AssetDatabase.FindAssets("t:Texture2D", new[] { LevelIconsFolder }))
+        {
+            string path = AssetDatabase.GUIDToAssetPath(guid);
+            if (!path.EndsWith(".png", StringComparison.OrdinalIgnoreCase)) continue;
+            ConfigureSpriteImporter(path);
+        }
+    }
+
+
 
     /// <summary>Панель выбора сложности: 5 уровней + назад.</summary>
     private static void BuildDifficultyPanel(GameObject panel, GameObject buttonProto, Text textProto, MainMenuManager menu)
@@ -1072,22 +1140,27 @@ public static class MenuSetup
         pauseTitle.color = Color.white;
         AddOutline(pauseTitle.gameObject);
 
-        CreateButton(content, "resume", "Button \"Resume\"", ButtonSize, null, pause.Close);
-        CreateButton(content, "settings", "Button \"Settings\"", ButtonSize, null, menu.OpenPauseSettings);
-        CreateButton(content, "main_menu", "Button \"Main Menu\"", ButtonSize, null, menu.PauseToMainMenu);
+        // Кнопки — слева от центра
+        Button resume = CreateButton(content, "resume", "Button \"Resume\"", ButtonSize, null, pause.Close);
+        Place(resume.GetComponent<RectTransform>(), new Vector2(-300f, 70f));
 
-        CreateGap(content, 18);
+        Button settings = CreateButton(content, "settings", "Button \"Settings\"", ButtonSize, null, menu.OpenPauseSettings);
+        Place(settings.GetComponent<RectTransform>(), new Vector2(-300f, -30f));
 
-        Text controlsTitle = CreateText(content, "Управление", 28, new Vector2(600, 38), textProto, "controls_title", TextAnchor.MiddleCenter);
+        Button mainMenu = CreateButton(content, "main_menu", "Button \"Main Menu\"", ButtonSize, null, menu.PauseToMainMenu);
+        Place(mainMenu.GetComponent<RectTransform>(), new Vector2(-300f, -130f));
+
+        // Гайд — сбоку, справа
+        Text controlsTitle = CreateText(content, "Управление", 28, new Vector2(560, 38), textProto, "controls_title", TextAnchor.MiddleLeft);
         controlsTitle.color = Color.white;
         AddOutline(controlsTitle.gameObject);
+        Place(controlsTitle.rectTransform, new Vector2(360f, 150f));
 
-        Text controlsText = CreateText(content, "Пробел — подача", 22, new Vector2(620, 210), textProto, "controls_text", TextAnchor.MiddleCenter);
+        Text controlsText = CreateText(content, "Пробел — подача", 22, new Vector2(560, 240), textProto, "controls_text", TextAnchor.MiddleLeft);
         controlsText.color = Color.white;
         controlsText.lineSpacing = 1.15f;
         AddOutline(controlsText.gameObject);
-
-        ArrangeChildren(content, 12f);
+        Place(controlsText.rectTransform, new Vector2(360f, 0f));
 
         canvasObject.SetActive(false);
         return pause;
@@ -1198,6 +1271,23 @@ public static class MenuSetup
 
         Log("[WARN] не найден скин " + assetName);
         return null;
+    }
+
+    private static void SetButtonArray(UnityEngine.Object target, string field, Button[] buttons)
+    {
+        var serialized = new SerializedObject(target);
+        var property = serialized.FindProperty(field);
+        if (property == null)
+        {
+            Log($"[WARN] нет поля '{field}'");
+            return;
+        }
+
+        property.arraySize = buttons.Length;
+        for (int i = 0; i < buttons.Length; i++)
+            property.GetArrayElementAtIndex(i).objectReferenceValue = buttons[i];
+
+        serialized.ApplyModifiedPropertiesWithoutUndo();
     }
 
     private static void SetSkinArray(UnityEngine.Object target, string field, CharacterSkin[] skins)
