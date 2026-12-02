@@ -49,6 +49,7 @@ public class MainMenuManager : MonoBehaviour
 
     private GameMode pendingMode = GameMode.SingleplayerVersus;
     private Difficulty pendingDifficulty = Difficulty.Medium;
+    private CharacterSkin pendingSkin;
 
     public bool InMatch { get; private set; }
     public Difficulty PendingDifficulty => pendingDifficulty;
@@ -107,40 +108,6 @@ public class MainMenuManager : MonoBehaviour
         PushAndShow(placeholderPanel);
     }
 
-    // ============ выбор сложности (значение = GameMode) ============
-
-    public void OpenDifficulty(int modeIndex)
-    {
-        if (difficultyPanel == null)
-        {
-            Debug.LogWarning("[MainMenu] Панель сложности не назначена");
-            return;
-        }
-
-        pendingMode = (GameMode)modeIndex;
-        PushAndShow(difficultyPanel);
-    }
-
-    public void OpenDifficultySPTournament() => OpenDifficulty((int)GameMode.SingleplayerTournament);
-    public void OpenDifficultySPVersus() => OpenDifficulty((int)GameMode.SingleplayerVersus);
-    public void OpenDifficultyMPTournament() => OpenDifficulty((int)GameMode.MultiplayerTournament);
-    public void OpenDifficultyMPVersus() => OpenDifficulty((int)GameMode.MultiplayerVersus);
-
-    /// <summary>Кнопки панели сложности вызывают этот метод.</summary>
-    public void ChooseDifficulty(int index)
-    {
-        pendingDifficulty = (Difficulty)Mathf.Clamp(index, 0, 4);
-        Debug.Log($"[MainMenu] Сложность: {pendingDifficulty}");
-
-        OpenCharacterSelect((int)pendingMode);
-    }
-
-    public void ChooseDifficultyBeginner() => ChooseDifficulty((int)Difficulty.Beginner);
-    public void ChooseDifficultyEasy() => ChooseDifficulty((int)Difficulty.Easy);
-    public void ChooseDifficultyMedium() => ChooseDifficulty((int)Difficulty.Medium);
-    public void ChooseDifficultyHard() => ChooseDifficulty((int)Difficulty.Hard);
-    public void ChooseDifficultyExtraHard() => ChooseDifficulty((int)Difficulty.ExtraHard);
-
     // ============ выбор персонажа ============
 
     public void OpenCharacterSelect(int modeIndex)
@@ -151,11 +118,17 @@ public class MainMenuManager : MonoBehaviour
             return;
         }
 
+        pendingMode = (GameMode)modeIndex;
         characterSelect.Open((GameMode)modeIndex);
         PushAndShow(characterSelectPanel);
     }
 
-    /// <summary>Вызывается экраном выбора персонажа.</summary>
+    public void OpenCharacterSelectSPTournament() => OpenCharacterSelect((int)GameMode.SingleplayerTournament);
+    public void OpenCharacterSelectSPVersus() => OpenCharacterSelect((int)GameMode.SingleplayerVersus);
+    public void OpenCharacterSelectMPTournament() => OpenCharacterSelect((int)GameMode.MultiplayerTournament);
+    public void OpenCharacterSelectMPVersus() => OpenCharacterSelect((int)GameMode.MultiplayerVersus);
+
+    /// <summary>Вызывается экраном выбора персонажа → дальше выбор сложности.</summary>
     public void OnCharacterChosen(GameMode mode, CharacterSkin skin)
     {
         if (skin == null)
@@ -164,11 +137,32 @@ public class MainMenuManager : MonoBehaviour
             return;
         }
 
-        switch (mode)
+        pendingMode = mode;
+        pendingSkin = skin;
+
+        if (difficultyPanel == null)
+        {
+            Debug.LogWarning("[MainMenu] Панель сложности не назначена — начинаю со средней");
+            ChooseDifficulty((int)Difficulty.Medium);
+            return;
+        }
+
+        PushAndShow(difficultyPanel);
+    }
+
+    // ============ выбор сложности ============
+
+    /// <summary>Кнопки панели сложности вызывают этот метод.</summary>
+    public void ChooseDifficulty(int index)
+    {
+        pendingDifficulty = (Difficulty)Mathf.Clamp(index, 0, 4);
+        Debug.Log($"[MainMenu] Сложность: {pendingDifficulty}");
+
+        switch (pendingMode)
         {
             case GameMode.SingleplayerTournament:
             case GameMode.SingleplayerVersus:
-                StartMatch(skin);
+                StartMatch(pendingSkin);
                 break;
 
             case GameMode.MultiplayerTournament:
@@ -178,6 +172,12 @@ public class MainMenuManager : MonoBehaviour
                 break;
         }
     }
+
+    public void ChooseDifficultyBeginner() => ChooseDifficulty((int)Difficulty.Beginner);
+    public void ChooseDifficultyEasy() => ChooseDifficulty((int)Difficulty.Easy);
+    public void ChooseDifficultyMedium() => ChooseDifficulty((int)Difficulty.Medium);
+    public void ChooseDifficultyHard() => ChooseDifficulty((int)Difficulty.Hard);
+    public void ChooseDifficultyExtraHard() => ChooseDifficulty((int)Difficulty.ExtraHard);
 
     // ======================= матч =======================
 

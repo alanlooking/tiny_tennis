@@ -48,11 +48,13 @@ public static class MenuSetup
     private const string FramePath = "Assets/Sprites/ui/ava_frame.png";
     private const string FontPath = "Assets/webfontkit-BoldPixels/boldpixels.ttf";
     private const string PlatePath = "Assets/Sprites/ui/btn_plate.png";
+    private const string SuperFillPath = "Assets/Sprites/ui/super_bar_fill.png";
     private const float PlateWidth = 300f;
     private const float PlateHeight = 56f;
     private const int PlateFont = 24;
 
     private static Sprite PlateSprite;
+    private static Sprite SuperFillSprite;
 
     private static Font PixelFont;
     private const int GridColumns = 8;
@@ -149,6 +151,9 @@ public static class MenuSetup
         ConfigureSpriteImporter(FramePath);
         ConfigureSpriteImporter(PlatePath);
         PlateSprite = AssetDatabase.LoadAssetAtPath<Sprite>(PlatePath);
+        ConfigureSpriteImporter(SuperFillPath);
+        SuperFillSprite = AssetDatabase.LoadAssetAtPath<Sprite>(SuperFillPath);
+        if (SuperFillSprite == null) Log("[WARN] не найден градиент " + SuperFillPath);
         if (PlateSprite == null) Log("[WARN] не найдена плашка " + PlatePath);
         ConfigurePixelFont();
         Sprite backdropSprite = AssetDatabase.LoadAssetAtPath<Sprite>(BackgroundPath);
@@ -244,10 +249,10 @@ public static class MenuSetup
         ArrangeChildren(mpContent, 14f);
 
         // ---- 10. Tournament / Versus SP+MP
-        BuildModePanel(panels["TournamentPanelSP"], "tournament", menu.OpenDifficultySPTournament, buttonProto, textProto, menu);
-        BuildModePanel(panels["VersusPanelSP"], "versus", menu.OpenDifficultySPVersus, buttonProto, textProto, menu);
-        BuildModePanel(panels["TournamentPanelMP"], "tournament", menu.OpenDifficultyMPTournament, buttonProto, textProto, menu);
-        BuildModePanel(panels["VersusPanelMP"], "versus", menu.OpenDifficultyMPVersus, buttonProto, textProto, menu);
+        BuildModePanel(panels["TournamentPanelSP"], "tournament", menu.OpenCharacterSelectSPTournament, buttonProto, textProto, menu);
+        BuildModePanel(panels["VersusPanelSP"], "versus", menu.OpenCharacterSelectSPVersus, buttonProto, textProto, menu);
+        BuildModePanel(panels["TournamentPanelMP"], "tournament", menu.OpenCharacterSelectMPTournament, buttonProto, textProto, menu);
+        BuildModePanel(panels["VersusPanelMP"], "versus", menu.OpenCharacterSelectMPVersus, buttonProto, textProto, menu);
 
         // ---- 10.5 Сложность
         BuildDifficultyPanel(panels["DifficultyPanel"], buttonProto, textProto, menu);
@@ -699,47 +704,110 @@ public static class MenuSetup
         score = hudObject.transform.Find("ScoreText");
         rally = hudObject.transform.Find("RallyText");
 
+        // --- счёт и прочий UI справа, белым с чёрной обводкой
         if (score != null)
         {
             Text scoreText = score.GetComponent<Text>();
             scoreText.fontSize = 48;
+            scoreText.alignment = TextAnchor.MiddleRight;
+            scoreText.color = Color.white;
             if (PixelFont != null) scoreText.font = PixelFont;
-            scoreText.alignment = TextAnchor.MiddleCenter;
-            scoreText.color = HudTextColor;
-            AddShadow(scoreText.gameObject, HudShadowColor);
-            Anchor((RectTransform)score, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -18f), new Vector2(500f, 72f));
+            AddOutline(scoreText.gameObject);
+            Anchor((RectTransform)score, new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-28f, -18f), new Vector2(460f, 72f));
         }
 
         if (rally != null)
         {
             Text rallyText = rally.GetComponent<Text>();
             rallyText.fontSize = 24;
+            rallyText.alignment = TextAnchor.MiddleRight;
+            rallyText.color = Color.white;
             if (PixelFont != null) rallyText.font = PixelFont;
-            rallyText.alignment = TextAnchor.MiddleCenter;
-            rallyText.color = HudTextColor;
-            AddShadow(rallyText.gameObject, HudShadowColor);
-            Anchor((RectTransform)rally, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(0f, -94f), new Vector2(600f, 34f));
+            AddOutline(rallyText.gameObject);
+            Anchor((RectTransform)rally, new Vector2(1f, 1f), new Vector2(1f, 1f),
+                new Vector2(-28f, -94f), new Vector2(460f, 34f));
         }
 
-        Text serve = CreateText((RectTransform)hudObject.transform, "Подача: вы", 24, new Vector2(360, 34), textProto, null, TextAnchor.MiddleLeft);
-        serve.gameObject.name = "TT_ServeText";
-        serve.color = HudTextColor;
-        AddShadow(serve.gameObject, HudShadowColor);
-        Anchor(serve.rectTransform, new Vector2(0f, 1f), new Vector2(0f, 1f),
-            new Vector2(28f, -22f), new Vector2(360f, 34f));
+        Text serve = CreateText((RectTransform)hudObject.transform, "Подача: вы", 24, new Vector2(460, 34), textProto, null, TextAnchor.MiddleRight);
+        serve.color = Color.white;
+        AddOutline(serve.gameObject);
+        Anchor(serve.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f),
+            new Vector2(-28f, -136f), new Vector2(460f, 34f));
 
-        Text hint = CreateText((RectTransform)hudObject.transform, "Пробел — подача", 16, new Vector2(1200, 30), textProto, "serve_hint", TextAnchor.MiddleCenter);
-        hint.gameObject.name = "TT_HintText";
-        hint.color = HudTextColor;
-        AddShadow(hint.gameObject, HudShadowColor);
+        // --- подсказка по управлению снизу
+        Text hint = CreateText((RectTransform)hudObject.transform, "Пробел — подача", 16, new Vector2(1400, 28), textProto, "serve_hint", TextAnchor.MiddleCenter);
+        hint.color = Color.white;
+        AddOutline(hint.gameObject);
         Anchor(hint.rectTransform, new Vector2(0.5f, 0f), new Vector2(0.5f, 0f),
-            new Vector2(0f, 18f), new Vector2(1200f, 30f));
+            new Vector2(0f, 14f), new Vector2(1400f, 28f));
+
+        // --- полоска заряда суперудара
+        CreateSuperBar(hudObject);
 
         if (gameManager != null) SetRef(gameManager, "serveIndicatorText", serve);
 
         return serve;
+    }
+
+    /// <summary>Полоска заряда суперудара: тёмный фон + градиентная заливка.</summary>
+    private static void CreateSuperBar(GameObject hudObject)
+    {
+        var barObject = new GameObject("SuperBar", typeof(RectTransform));
+        barObject.transform.SetParent(hudObject.transform, false);
+
+        var barRect = (RectTransform)barObject.transform;
+        barRect.anchorMin = new Vector2(0.5f, 0f);
+        barRect.anchorMax = new Vector2(0.5f, 0f);
+        barRect.pivot = new Vector2(0.5f, 0f);
+        barRect.sizeDelta = new Vector2(620f, 26f);
+        barRect.anchoredPosition = new Vector2(0f, 52f);
+
+        var bgObject = new GameObject("Background", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+        bgObject.transform.SetParent(barObject.transform, false);
+        var bgRect = (RectTransform)bgObject.transform;
+        bgRect.anchorMin = Vector2.zero;
+        bgRect.anchorMax = Vector2.one;
+        bgRect.offsetMin = Vector2.zero;
+        bgRect.offsetMax = Vector2.zero;
+
+        var background = bgObject.GetComponent<Image>();
+        background.color = new Color(0.08f, 0.09f, 0.12f, 0.92f);
+        background.raycastTarget = false;
+        AddOutline(bgObject);
+
+        var fillObject = new GameObject("Fill", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+        fillObject.transform.SetParent(barObject.transform, false);
+        var fillRect = (RectTransform)fillObject.transform;
+        fillRect.anchorMin = Vector2.zero;
+        fillRect.anchorMax = Vector2.one;
+        fillRect.offsetMin = new Vector2(3f, 3f);
+        fillRect.offsetMax = new Vector2(-3f, -3f);
+
+        var fill = fillObject.GetComponent<Image>();
+        fill.sprite = SuperFillSprite;
+        fill.type = Image.Type.Filled;
+        fill.fillMethod = Image.FillMethod.Horizontal;
+        fill.fillOrigin = (int)Image.OriginHorizontal.Left;
+        fill.fillAmount = 0f;
+        fill.color = Color.white;
+        fill.raycastTarget = false;
+        if (fill.sprite == null) Log("[WARN] полоска суперудара без градиента");
+
+        var bar = hudObject.GetComponent<SuperBarUI>();
+        if (bar == null) bar = hudObject.AddComponent<SuperBarUI>();
+        SetRef(bar, "fill", fill);
+    }
+
+    /// <summary>Чёрная обводка для текста и картинок.</summary>
+    private static void AddOutline(GameObject target, Color? color = null)
+    {
+        var outline = target.GetComponent<Outline>();
+        if (outline == null) outline = target.AddComponent<Outline>();
+
+        outline.effectColor = color ?? Color.black;
+        outline.effectDistance = new Vector2(2f, -2f);
+        outline.useGraphicAlpha = false;
     }
 
     /// <summary>Позиционирование с явным anchor/pivot — от края экрана, а не от центра.</summary>

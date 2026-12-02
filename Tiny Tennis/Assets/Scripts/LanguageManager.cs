@@ -71,7 +71,7 @@ public class LanguageManager : MonoBehaviour
                 case "coming_soon": return "В разработке";
                 case "choose_character": return "Выберите персонажа";
                 case "opponent": return "Соперник: ";
-                case "serve_hint": return "Пробел — подача   ·   1 — прямой удар   ·   2 — кручёный   ·   Esc — меню";
+                case "serve_hint": return "Пробел — подача  ·  1 — удар  ·  2 — кручёный  ·  E — суперудар  ·  Esc — меню";
                 case "player_won": return "Вы победили!";
                 case "bot_won": return "Вы проиграли";
                 case "serve_player": return "Подача: вы";
@@ -116,7 +116,7 @@ public class LanguageManager : MonoBehaviour
             case "coming_soon": return "Coming soon";
             case "choose_character": return "Choose your character";
             case "opponent": return "Opponent: ";
-            case "serve_hint": return "Space — serve   ·   1 — straight   ·   2 — spin   ·   Esc — menu";
+            case "serve_hint": return "Space — serve  ·  1 — hit  ·  2 — spin  ·  E — super shot  ·  Esc — menu";
             case "player_won": return "You win!";
             case "bot_won": return "You lose";
             case "serve_player": return "Serve: you";

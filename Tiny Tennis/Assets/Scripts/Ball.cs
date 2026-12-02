@@ -1,3 +1,4 @@
+using System;
 using System.Collections;
 using UnityEngine;
 
@@ -38,21 +39,36 @@ public class Ball : MonoBehaviour
     [Tooltip("Сила закрутки: больше = круче дуга. 0 = выключить")]
     [SerializeField] private float spinAcceleration = 8f;
 
+    [Header("Суперудар")]
+    [Tooltip("Сколько ударов игрока нужно, чтобы зарядить суперудар")]
+    [SerializeField] private int superChargeNeeded = 5;
+    [Tooltip("Скорость мяча в суперударе")]
+    [SerializeField] private float superSpeed = 22f;
+    [Tooltip("С этого уровня сложности бот отбивает суперудар")]
+    [SerializeField] private Difficulty botBlockFrom = Difficulty.Medium;
+    [Tooltip("С этого уровня сложности бот сам бьёт суперудар")]
+    [SerializeField] private Difficulty botSuperFrom = Difficulty.Hard;
+    [Tooltip("Шанс суперудара у бота")]
+    [SerializeField, Range(0f, 1f)] private float botSuperChance = 0.35f;
+    [SerializeField] private Color superColor = new Color(0.35f, 0.9f, 1f, 1f);
+
     // События для анимаций ракеток
-    public event System.Action<HitType> OnPlayerHit;
-    public event System.Action<HitType> OnBotHit; // теперь с типом удара
+    public event Action<HitType> OnPlayerHit;
+    public event Action<HitType> OnBotHit;
 
     // Game feel: события для камеры, трейла и UI
-    public event System.Action<int, float> OnRallyHit; // (номер удара, сила удара 0..1)
-    public event System.Action OnRallyReset;           // розыгрыш начался заново
+    public event Action<int, float> OnRallyHit;
+    public event Action OnRallyReset;
+    public event Action<int, int> OnSuperChargeChanged; // (заряд, максимум)
 
     private Rigidbody2D rb;
     private SpriteRenderer spriteRenderer;
     private BotController bot;
     private float currentSpeed;
     private float lastHitTime;
-    private float spin; // Текущая закрутка: 0 = мяч летит прямо
-    private int hitsInRally; // Счётчик ударов в текущем розыгрыше
+    private float spin;         // Текущая закрутка: 0 = мяч летит прямо
+    private int hitsInRally;    // Счётчик ударов в текущем розыгрыше
+    private int superCharge;    // Заряд суперудара игрока
 
     private bool isServed = false;
     private bool isPlayerServing = true;
@@ -61,12 +77,23 @@ public class Ball : MonoBehaviour
 
     private bool isRoundEnding = false;
     private bool hasHitTargetArea = false;
+    private bool isSuperShot = false;
 
     // Публичные свойства для BotController
     public bool IsServed => isServed;
     public bool IsHeadingToBot => isHeadingToBot;
     public Vector2 Velocity => rb.linearVelocity;
-    public float Spin => spin; // текущая закрутка — бот использует её в прогнозе
+    public float Spin => spin;
+
+    /// <summary>Текущий полёт — суперудар (мяч светится и летит очень быстро).</summary>
+    public bool IsSuperShot => isSuperShot;
+
+    public int SuperCharge => superCharge;
+    public int SuperChargeNeeded => superChargeNeeded;
+    public bool IsSuperReady => isServed && !isRoundEnding && superCharge >= superChargeNeeded;
+
+    /// <summary>Сложность текущего матча (бот отбивает/бьёт супер по-разному).</summary>
+    public Difficulty Difficulty { get; set; } = Difficulty.Medium;
 
     private void Awake()
     {
@@ -88,7 +115,7 @@ public class Ball : MonoBehaviour
 
             if (isPlayerServing && Input.GetKeyDown(KeyCode.Space) && GameManager.Instance.MatchStarted)
             {
-                HitType serveType = Random.value > 0.5f ? HitType.Primary : HitType.Alternate;
+                HitType serveType = UnityEngine.Random.value > 0.5f ? HitType.Primary : HitType.Alternate;
                 ExecuteServe(serveType);
             }
             return;
@@ -100,7 +127,12 @@ public class Ball : MonoBehaviour
             float distanceToPlayer = Vector2.Distance(transform.position, playerTransform.position);
             if (distanceToPlayer <= playerHitRadius)
             {
-                if (Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1))
+                // Суперудар — отдельная клавиша E, доступен только с полным зарядом
+                if (IsSuperReady && Input.GetKeyDown(KeyCode.E))
+                {
+                    HitBallToCourt(true, HitType.Primary, isSuper: true, isServe: false);
+                }
+                else if (Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1))
                 {
                     HitBallToCourt(true, HitType.Primary);
                 }
@@ -117,9 +149,21 @@ public class Ball : MonoBehaviour
             float distanceToBot = Vector2.Distance(transform.position, botTransform.position);
             if (distanceToBot <= botHitRadius)
             {
-                // Бот сам решает, крутить или бить прямо
-                HitType botHitType = (bot != null) ? bot.ChooseHitType() : HitType.Primary;
-                HitBallToCourt(false, botHitType);
+                if (isSuperShot && !CanBotBlockSuper())
+                {
+                    // Слабый бот суперудар не достаёт — мяч пролетает мимо
+                }
+                else if (isSuperShot)
+                {
+                    // Отбил супер: обычный ответный удар
+                    HitBallToCourt(false, HitType.Primary);
+                }
+                else
+                {
+                    HitType botHitType = (bot != null) ? bot.ChooseHitType() : HitType.Primary;
+                    bool botSuper = CanBotHitSuper() && UnityEngine.Random.value <= botSuperChance;
+                    HitBallToCourt(false, botHitType, isSuper: botSuper, isServe: false);
+                }
             }
         }
 
@@ -144,15 +188,24 @@ public class Ball : MonoBehaviour
         // Перпендикуляр к текущей скорости (поворот на 90°)
         Vector2 perp = new Vector2(-vel.y, vel.x) / speed;
 
-        // Поворачиваем вектор скорости, СОХРАНЯЯ его длину —
-        // мяч летит по идеальной дуге, темп игры не меняется
+        // Поворачиваем вектор скорости, СОХРАНЯЯ его длину
         Vector2 newVel = vel + perp * (spin * Time.fixedDeltaTime);
         rb.linearVelocity = newVel.normalized * speed;
     }
 
-    /// <summary>
-    /// Вызывается из TargetArea.cs при касании стола
-    /// </summary>
+    /// <summary>Бот отбивает суперудар начиная с определённой сложности.</summary>
+    private bool CanBotBlockSuper()
+    {
+        return (int)Difficulty >= (int)botBlockFrom;
+    }
+
+    /// <summary>Бот сам бьёт суперудар начиная с определённой сложности.</summary>
+    private bool CanBotHitSuper()
+    {
+        return (int)Difficulty >= (int)botSuperFrom;
+    }
+
+    /// <summary>Вызывается из TargetArea.cs при касании стола</summary>
     public void RegisterTargetHit(bool isBotSideArea)
     {
         if (isRoundEnding) return;
@@ -192,10 +245,9 @@ public class Ball : MonoBehaviour
     {
         isServed = true;
         currentSpeed = serveSpeed;
-        HitBallToCourt(isPlayerServing, hitType);
+        HitBallToCourt(isPlayerServing, hitType, isSuper: false, isServe: true);
 
-        // Подача всегда прямая: гасим закрутку, даже если
-        // анимация выпала альтернативная
+        // Подача всегда прямая: гасим закрутку
         spin = 0f;
     }
 
@@ -204,24 +256,27 @@ public class Ball : MonoBehaviour
         yield return new WaitForSeconds(botServeDelay);
         if (!isServed && !isPlayerServing)
         {
-            // Тип для бота не важен: его анимация завязана на событие OnBotHit
             ExecuteServe(HitType.Primary);
         }
     }
 
-    private void HitBallToCourt(bool headingToBot, HitType hitType)
+    private void HitBallToCourt(bool headingToBot, HitType hitType, bool isSuper = false, bool isServe = false)
     {
         lastHitTime = Time.time;
         hasHitTargetArea = false;
         isHeadingToBot = headingToBot;
+        isSuperShot = isSuper;
 
-        // Альтернативный удар закручивает мяч в случайную сторону,
-        // основной и удары бота — прямой полёт
-        spin = (hitType == HitType.Alternate)
-            ? spinAcceleration * (Random.value > 0.5f ? 1f : -1f)
+        // Закрутка: только у альтернативного удара и только не в супере
+        spin = (!isSuper && hitType == HitType.Alternate)
+            ? spinAcceleration * (UnityEngine.Random.value > 0.5f ? 1f : -1f)
             : 0f;
 
-        if (!isServed)
+        if (isSuper)
+        {
+            currentSpeed = superSpeed;
+        }
+        else if (isServe || !isServed)
         {
             currentSpeed = serveSpeed;
         }
@@ -234,31 +289,71 @@ public class Ball : MonoBehaviour
             currentSpeed = Mathf.Min(currentSpeed + speedIncrement, maxSpeed);
         }
 
-        float targetX = 0f;
-        float targetY = 0f;
+        Vector2 targetPosition;
 
-        Collider2D targetArea = isHeadingToBot ? playerTargetArea : botTargetArea;
-
-        if (targetArea != null)
+        if (isSuper)
         {
-            Bounds bounds = targetArea.bounds;
-            targetX = Random.Range(bounds.min.x, bounds.max.x);
-            targetY = Random.Range(bounds.min.y, bounds.max.y);
+            // Супер летит прямо в соперника
+            Vector2 opponent = headingToBot ? botTransform.position : playerTransform.position;
+            targetPosition = opponent + new Vector2(0f, headingToBot ? -0.4f : 0.4f);
+        }
+        else
+        {
+            float targetX = 0f;
+            float targetY = 0f;
+            Collider2D targetArea = headingToBot ? playerTargetArea : botTargetArea;
+
+            if (targetArea != null)
+            {
+                Bounds bounds = targetArea.bounds;
+                targetX = UnityEngine.Random.Range(bounds.min.x, bounds.max.x);
+                targetY = UnityEngine.Random.Range(bounds.min.y, bounds.max.y);
+            }
+
+            targetPosition = new Vector2(targetX, targetY);
         }
 
-        Vector2 targetPosition = new Vector2(targetX, targetY);
         Vector2 direction = (targetPosition - (Vector2)transform.position).normalized;
-
         rb.linearVelocity = direction * currentSpeed;
+
+        ApplySuperVisual(isSuper);
 
         // Уведомляем анимации, какой удар сыгран
         if (headingToBot) OnPlayerHit?.Invoke(hitType);
         else OnBotHit?.Invoke(hitType);
 
+        // Заряд суперудара: игрок копит обычными ударами, супер тратит всё
+        if (!isServe)
+        {
+            if (isSuper && headingToBot) SetSuperCharge(0);
+            else if (headingToBot) SetSuperCharge(superCharge + 1);
+        }
+
         // Game feel: камера, трейл и UI узнают об ударе
         hitsInRally++;
-        float power = Mathf.InverseLerp(serveSpeed, maxSpeed, currentSpeed);
+        float power = isSuper ? 1f : Mathf.InverseLerp(serveSpeed, maxSpeed, currentSpeed);
         OnRallyHit?.Invoke(hitsInRally, power);
+    }
+
+    private void ApplySuperVisual(bool super)
+    {
+        if (spriteRenderer != null)
+            spriteRenderer.color = super ? superColor : Color.white;
+    }
+
+    /// <summary>Сбросить заряд (новый матч).</summary>
+    public void ResetSuperCharge()
+    {
+        SetSuperCharge(0);
+    }
+
+    private void SetSuperCharge(int value)
+    {
+        int clamped = Mathf.Clamp(value, 0, superChargeNeeded);
+        if (clamped == superCharge) return;
+
+        superCharge = clamped;
+        OnSuperChargeChanged?.Invoke(superCharge, superChargeNeeded);
     }
 
     /// <summary>Прячет мяч и останавливает розыгрыш — когда уходим в меню.</summary>
@@ -273,12 +368,17 @@ public class Ball : MonoBehaviour
         isRoundEnding = true;
         isServed = false;
         hasHitTargetArea = false;
+        isSuperShot = false;
         currentSpeed = serveSpeed;
         spin = 0f;
         hitsInRally = 0;
 
         if (rb != null) rb.linearVelocity = Vector2.zero;
-        if (spriteRenderer != null) spriteRenderer.enabled = false;
+        if (spriteRenderer != null)
+        {
+            spriteRenderer.enabled = false;
+            spriteRenderer.color = Color.white;
+        }
 
         OnRallyReset?.Invoke();
     }
@@ -289,6 +389,7 @@ public class Ball : MonoBehaviour
 
         isRoundEnding = false;
         hasHitTargetArea = false;
+        isSuperShot = false;
         lastHitTime = Time.time;
 
         if (bot != null) bot.ResetPosition();
@@ -302,7 +403,11 @@ public class Ball : MonoBehaviour
         hitsInRally = 0;
         OnRallyReset?.Invoke();
 
-        if (spriteRenderer != null) spriteRenderer.enabled = true;
+        if (spriteRenderer != null)
+        {
+            spriteRenderer.enabled = true;
+            spriteRenderer.color = Color.white;
+        }
 
         if (!isPlayerServing)
         {

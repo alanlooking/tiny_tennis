@@ -114,6 +114,9 @@ public class GameManager : MonoBehaviour
 
         if (bot != null) bot.ApplyDifficulty(DifficultySettings.Get(difficulty));
 
+        if (ball == null) ball = FindFirstObjectByType<Ball>();
+        if (ball != null) ball.Difficulty = difficulty;
+
         Debug.Log($"[Game] Старт матча: {playerSkin?.displayName} против {botSkin?.displayName}, сложность {difficulty}");
 
         StartNewMatch();
@@ -138,6 +141,7 @@ public class GameManager : MonoBehaviour
         if (ball == null) ball = FindFirstObjectByType<Ball>();
         if (ball != null)
         {
+            ball.ResetSuperCharge();
             ball.ResetForServe(isPlayerServing);
         }
     }

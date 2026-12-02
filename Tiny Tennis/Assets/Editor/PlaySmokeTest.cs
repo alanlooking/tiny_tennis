@@ -249,17 +249,7 @@ public static class PlaySmokeTest
         menu.OpenTournamentSP();
         Check(FindAny("TournamentPanelSP").activeSelf, "TournamentPanelSP открыт");
 
-        menu.OpenDifficultySPTournament();
-        GameObject difficultyPanel = FindAny("DifficultyPanel");
-        Check(difficultyPanel != null && difficultyPanel.activeSelf, "Панель сложности открыта");
-        if (difficultyPanel != null)
-        {
-            int buttons = 0;
-            foreach (Button b in difficultyPanel.GetComponentsInChildren<Button>(false)) buttons++;
-            Check(buttons >= 6, "Кнопок на панели сложности: " + buttons + " (5 уровней + назад)");
-        }
-
-        menu.ChooseDifficultyMedium();
+        menu.OpenCharacterSelectSPTournament();
         Check(FindAny("CharacterSelectPanel").activeSelf, "CharacterSelectPanel открыт");
 
         var select = UnityEngine.Object.FindFirstObjectByType<CharacterSelectScreen>();
@@ -351,6 +341,18 @@ public static class PlaySmokeTest
 
         buttons[0].onClick.Invoke();
 
+        // После персонажа должна открыться сложность
+        GameObject difficultyPanel = FindAny("DifficultyPanel");
+        Check(difficultyPanel != null && difficultyPanel.activeSelf, "После персонажа открылась панель сложности");
+        if (difficultyPanel != null)
+        {
+            int difficultyButtons = 0;
+            foreach (Button b in difficultyPanel.GetComponentsInChildren<Button>(false)) difficultyButtons++;
+            Check(difficultyButtons >= 6, "Кнопок на панели сложности: " + difficultyButtons + " (5 уровней + назад)");
+        }
+
+        MainMenuManager.Instance.ChooseDifficultyMedium();
+
         GameManager game = GameManager.Instance;
         Check(game != null && game.MatchStarted, "Матч стартовал");
         Check(game != null && game.PlayerSkin != null, "Скин игрока задан: " + (game != null && game.PlayerSkin != null ? game.PlayerSkin.displayName : "null"));
@@ -361,6 +363,34 @@ public static class PlaySmokeTest
         GameObject hud = FindAny("GameplayHUD");
         Check(!menu.activeSelf, "Меню скрыто во время матча");
         Check(hud.activeSelf, "HUD показан во время матча");
+
+        // HUD: счёт справа, белый с обводкой, полоска суперудара
+        GameObject hudObject = FindAny("GameplayHUD");
+        if (hudObject != null)
+        {
+            GameObject scoreObject = null;
+            foreach (Transform child in hudObject.transform)
+                if (child.name == "ScoreText") scoreObject = child.gameObject;
+
+            Check(scoreObject != null && ((RectTransform)scoreObject.transform).anchorMin.x >= 0.99f,
+                "Счёт прижат к правому краю");
+            Check(scoreObject != null && scoreObject.GetComponent<Outline>() != null,
+                "У счёта есть обводка");
+
+            GameObject barObject = FindAny("SuperBar");
+            Check(barObject != null, "Полоска суперудара есть");
+            if (barObject != null)
+            {
+                Transform fillTransform = barObject.transform.Find("Fill");
+                Image fillImage = fillTransform != null ? fillTransform.GetComponent<Image>() : null;
+                Check(fillImage != null && fillImage.type == Image.Type.Filled, "Заливка суперудара типа Filled");
+                Check(fillImage != null && fillImage.sprite != null, "У заливки есть голубой градиент");
+            }
+        }
+
+        Ball ball = UnityEngine.Object.FindFirstObjectByType<Ball>();
+        Check(ball != null && ball.SuperChargeNeeded == 5, "Суперудар заряжается за 5 ударов");
+        Check(ball != null && ball.SuperCharge == 0, "Заряд на старте матча пуст");
 
         var player = UnityEngine.Object.FindFirstObjectByType<PlayerController>();
         var bot = UnityEngine.Object.FindFirstObjectByType<BotController>();
@@ -443,14 +473,14 @@ public static class PlaySmokeTest
         menu.OpenStartGame();
         menu.OpenSingleplayer();
         menu.OpenVersusSP();
-        menu.OpenDifficultySPVersus();
-        menu.ChooseDifficultyEasy();
+        menu.OpenCharacterSelectSPVersus();
 
         GameObject grid = FindAny("Grid");
         Button[] buttons = grid.GetComponentsInChildren<Button>(false); // только активные
         Check(buttons.Length == 32, "Сетка пересобрана ровно: " + buttons.Length + " кнопок");
 
         buttons[1].onClick.Invoke();
+        MainMenuManager.Instance.ChooseDifficultyEasy();
 
         GameManager game = GameManager.Instance;
         Check(game != null && game.MatchStarted, "Второй матч стартовал");
