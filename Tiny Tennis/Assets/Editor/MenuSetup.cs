@@ -328,6 +328,9 @@ public static class MenuSetup
         SetSkinArray(story, "opponents", storyOpponents);
         Log("История: соперники " + string.Join(", ", System.Array.ConvertAll(storyOpponents, s => s != null ? s.name : "NULL")));
 
+        // ---- 14.65 стартовый экран
+        BuildStartScreen(backdropSprite, textProto);
+
         // ---- 14.7 меню паузы
         PauseMenu pauseMenu = BuildPauseMenu(canvasObject, textProto, menu);
         SetRef(menu, "pauseMenu", pauseMenu);
@@ -1092,6 +1095,57 @@ public static class MenuSetup
         element.minHeight = height;
         element.preferredHeight = height;
         ((RectTransform)gap.transform).sizeDelta = new Vector2(0, height);
+    }
+
+    /// <summary>Стартовый экран: огромный TINY TENNIS и «нажмите SPACE».</summary>
+    private static StartScreen BuildStartScreen(Sprite backdropSprite, Text textProto)
+    {
+        // Старые сборки могли оставить дубль
+        foreach (Canvas old in UnityEngine.Object.FindObjectsByType<Canvas>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            if (old != null && old.gameObject.name == "StartScreen")
+                UnityEngine.Object.DestroyImmediate(old.gameObject);
+
+        var canvasObject = new GameObject("StartScreen",
+            typeof(RectTransform), typeof(Canvas), typeof(CanvasScaler), typeof(GraphicRaycaster));
+
+        var canvas = canvasObject.GetComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = 50;
+        ConfigureCanvasScaler(canvasObject);
+
+        Image background = CreateImage(canvasObject.transform, "Backdrop", Color.white);
+        if (backdropSprite != null)
+        {
+            background.sprite = backdropSprite;
+            background.preserveAspect = false;
+        }
+        Stretch(background.rectTransform);
+        background.raycastTarget = true;
+
+        Text title = CreateText((RectTransform)canvasObject.transform, "TINY TENNIS", 220,
+            new Vector2(1800, 300), textProto, "title", TextAnchor.MiddleCenter);
+        title.color = Color.white;
+        title.gameObject.AddComponent<LetterSpacing>();
+        AddOutline(title.gameObject, null, 8f);
+        title.rectTransform.anchoredPosition = new Vector2(0f, 60f);
+
+        Text prompt = CreateText((RectTransform)canvasObject.transform, "Нажмите SPACE, чтобы продолжить", 32,
+            new Vector2(1200, 60), textProto, "press_space", TextAnchor.MiddleCenter);
+        prompt.color = Color.white;
+        AddOutline(prompt.gameObject);
+        prompt.rectTransform.anchoredPosition = new Vector2(0f, -320f);
+
+        Image fade = CreateImage(canvasObject.transform, "Fade", new Color(0f, 0f, 0f, 0f));
+        Stretch(fade.rectTransform);
+        fade.raycastTarget = false;
+
+        var start = canvasObject.AddComponent<StartScreen>();
+        SetRef(start, "title", title.rectTransform);
+        SetRef(start, "prompt", prompt);
+        SetRef(start, "fade", fade);
+
+        Log("Стартовый экран собран");
+        return start;
     }
 
     /// <summary>Отдельный Canvas паузы: затемнение, кнопки и памятка по управлению.</summary>

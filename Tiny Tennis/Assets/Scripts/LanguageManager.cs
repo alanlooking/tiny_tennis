@@ -83,6 +83,7 @@ public class LanguageManager : MonoBehaviour
                 case "serve_player": return "Подача: вы";
                 case "serve_bot": return "Подача: соперник";
                 case "rally": return "Ударов в розыгрыше: ";
+                case "press_space": return "Нажмите SPACE, чтобы продолжить";
                 case "pause": return "Пауза";
                 case "resume": return "Продолжить";
                 case "main_menu": return "Главное меню";
@@ -133,6 +134,7 @@ public class LanguageManager : MonoBehaviour
             case "serve_player": return "Serve: you";
             case "serve_bot": return "Serve: opponent";
             case "rally": return "Hits in rally: ";
+            case "press_space": return "Press SPACE to continue";
             case "pause": return "Paused";
             case "resume": return "Resume";
             case "main_menu": return "Main Menu";

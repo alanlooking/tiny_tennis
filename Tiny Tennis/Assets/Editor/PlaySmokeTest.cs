@@ -133,6 +133,24 @@ public static class PlaySmokeTest
         Check(hud != null && !hud.activeSelf, "HUD скрыт в меню");
         Check(root != null && root.activeSelf, "MainMenuRoot показан");
 
+        // Стартовый экран
+        var startScreen = UnityEngine.Object.FindFirstObjectByType<StartScreen>();
+        Check(startScreen != null, "Стартовый экран найден");
+        if (startScreen != null)
+        {
+            Check(startScreen.gameObject.activeSelf, "Стартовый экран показан на запуске");
+
+            GameObject titleObject = null;
+            foreach (Text text in startScreen.GetComponentsInChildren<Text>(true))
+                if (text.text == "TINY TENNIS") { titleObject = text.gameObject; break; }
+
+            Check(titleObject != null && titleObject.GetComponent<Text>().fontSize >= 180,
+                "Заголовок стартового экрана крупный");
+
+            startScreen.Begin();
+            waitUntilTime = (float)EditorApplication.timeSinceStartup + 2.5f;
+        }
+
         CheckButtonStructure("Button \"Start Game\"");
         CheckButtonStructure("Button \"Exit\"");
 
@@ -173,6 +191,9 @@ public static class PlaySmokeTest
     {
         stage = 2;
         Log("--- stage: settings ---");
+
+        GameObject startScreenObject = FindAny("StartScreen");
+        Check(startScreenObject != null && !startScreenObject.activeSelf, "Стартовый экран скрылся после перехода");
 
         MainMenuManager.Instance.OpenSettings();
         Check(FindAny("SettingsPanel").activeSelf, "SettingsPanel открыт");
