@@ -872,7 +872,7 @@ public static class MenuSetup
             if (PixelFont != null) rallyText.font = PixelFont;
             AddOutline(rallyText.gameObject);
             Anchor((RectTransform)rally, new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-28f, -232f), new Vector2(820f, 40f));
+                new Vector2(-28f, -158f), new Vector2(820f, 40f));
         }
 
         Text serve = CreateText((RectTransform)hudObject.transform, "Подача: вы", 28, new Vector2(820, 40), textProto, null, TextAnchor.MiddleRight);
@@ -881,7 +881,7 @@ public static class MenuSetup
         serve.verticalOverflow = VerticalWrapMode.Overflow;
         AddOutline(serve.gameObject);
         Anchor(serve.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f),
-            new Vector2(-28f, -276f), new Vector2(820f, 40f));
+            new Vector2(-28f, -206f), new Vector2(820f, 40f));
 
         // --- полоска заряда суперудара
         CreateSuperBar(hudObject);
