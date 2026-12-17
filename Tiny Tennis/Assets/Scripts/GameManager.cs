@@ -14,6 +14,9 @@ public class GameManager : MonoBehaviour
     // Матч начался? До выбора персонажа — false
     public bool MatchStarted { get; private set; }
 
+    /// <summary>Номер матча с момента запуска. Увеличивается при каждом старте матча.</summary>
+    public int MatchSerial { get; private set; }
+
     public CharacterSkin PlayerSkin { get; private set; }
     public CharacterSkin BotSkin { get; private set; }
     public Difficulty MatchDifficulty { get; private set; } = Difficulty.Medium;
@@ -123,6 +126,7 @@ public class GameManager : MonoBehaviour
     public void StartNewMatch()
     {
         MatchStarted = true;
+        MatchSerial++;
         isRoundEnding = false;
 
         playerScore = 0;
