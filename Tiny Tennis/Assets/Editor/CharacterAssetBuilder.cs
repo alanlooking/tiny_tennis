@@ -46,6 +46,13 @@ public static class CharacterAssetBuilder
         "Standalone", "Android", "WebGL", "WindowsStoreApps", "iPhone", "tvOS"
     };
 
+    /// <summary>Скины с женским голосом при ударе (нормализованные ключи папок).</summary>
+    private static readonly HashSet<string> FemaleVoiceKeys = new HashSet<string>
+    {
+        "alice", "alternativealice", "alternativepinkgirl", "brunettegirl", "catgirl",
+        "elizabet", "emma", "evelina", "pinkgirl", "witchgirl"
+    };
+
     private class CharSet
     {
         public string Key;          // нормализованное имя (afroguy)
@@ -662,6 +669,8 @@ public static class CharacterAssetBuilder
                 skin.displayNameEn = set.Pretty;
                 skin.displayName = set.Pretty;
             }
+
+            skin.voiceGender = FemaleVoiceKeys.Contains(set.Key) ? VoiceGender.Female : VoiceGender.Male;
 
             set.Clips.TryGetValue("idle_s", out AnimationClip idleS);
             set.Clips.TryGetValue("walk_s", out AnimationClip walkS);

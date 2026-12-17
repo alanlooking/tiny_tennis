@@ -1,5 +1,12 @@
 using UnityEngine;
 
+// Голос персонажа при ударе по мячу.
+public enum VoiceGender
+{
+    Male = 0,
+    Female = 1
+}
+
 // Описание персонажа: портрет для экрана выбора + клипы всех анимаций.
 // Клипы разделены на два набора:
 //   North — персонаж лицом «в глубину» (наш игрок, он бьёт по мячу от камеры)
@@ -14,6 +21,10 @@ public class CharacterSkin : ScriptableObject
     [Tooltip("Имя для английской раскладки (из names.txt)")]
     public string displayNameEn;
     public Sprite portrait; // Портрет для кнопки выбора
+
+    [Header("Голос")]
+    [Tooltip("Женским персонажам — женский голос, мужским — низкий мужской")]
+    public VoiceGender voiceGender = VoiceGender.Male;
 
     [Header("Клипы — North (игрок)")]
     public AnimationClip idleClip;

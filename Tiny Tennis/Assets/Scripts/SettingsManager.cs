@@ -72,6 +72,7 @@ public class SettingsManager : MonoBehaviour
     public void SetMusicVolume(float value)
     {
         PlayerPrefs.SetFloat(KEY_MUSIC, value);
+        AudioManager.SetMusicVolume(value);
         if (audioMixer != null)
             audioMixer.SetFloat("MusicVolume", LinearToDb(value));
     }
@@ -79,6 +80,7 @@ public class SettingsManager : MonoBehaviour
     public void SetSoundsVolume(float value)
     {
         PlayerPrefs.SetFloat(KEY_SOUNDS, value);
+        AudioManager.SetSoundVolume(value);
         if (audioMixer != null)
             audioMixer.SetFloat("SoundsVolume", LinearToDb(value));
     }
@@ -157,6 +159,9 @@ public class SettingsManager : MonoBehaviour
             audioMixer.SetFloat("MusicVolume", LinearToDb(music));
             audioMixer.SetFloat("SoundsVolume", LinearToDb(sounds));
         }
+
+        AudioManager.SetMusicVolume(music);
+        AudioManager.SetSoundVolume(sounds);
     }
 
     private void OnDestroy()

@@ -24,3 +24,4 @@ MonoBehaviour:
   southWalkClip: {fileID: 7400000, guid: 0812be30f87dbeb4292db7c53bcebcfb, type: 2}
   southHitPrimaryClip: {fileID: 7400000, guid: e8ef19d45f4ab994c9e4579299281cce, type: 2}
   southHitAlternateClip: {fileID: 7400000, guid: 0a796f686e6eab84692ac375265308ef, type: 2}
+  voiceGender: 1
