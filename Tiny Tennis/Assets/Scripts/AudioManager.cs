@@ -26,7 +26,9 @@ public class AudioManager : MonoBehaviour
     // Итоговая громкость = ползунок * множитель. Музыка тише эффектов.
     private const float MusicGain = 0.55f;
     private const float HitGain = 0.85f;
-    private const float VoiceGain = 0.62f;
+    // Голоса «Ах»/«Ух» пока приглушены, чтобы отчётливо слышать удар ракетки.
+    // Вернуть прежнюю громкость: VoiceGain = 0.62f.
+    private const float VoiceGain = 0.12f;
     private const float MusicFadeTime = 0.9f;
 
     private static bool volumesLoaded;

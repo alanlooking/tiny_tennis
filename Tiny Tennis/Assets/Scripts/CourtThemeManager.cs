@@ -1,9 +1,10 @@
 using UnityEngine;
 
 /// <summary>
-/// Оформление корта: фон (спортзал / парк / другой спортзал) и столешница
-/// (синяя / зелёная). Компонент создаётся сам при запуске сцены — в сцену его
-/// вешать не нужно. Темы чередуются по матчам: 1 → спортзал, 2 → парк, 3 → тёмный спортзал.
+/// Оформление корта: 8 фонов и 4 столешницы (синяя, зелёная, красная, неоновая).
+/// Компонент создаётся сам при запуске сцены — в сцену его вешать не нужно.
+/// Темы чередуются по матчам: 1 → деревянный спортзал, 2 → парк, 3 → тёмный спортзал,
+/// 4 → пляж, 5 → неоновая крыша, 6 → японский сад, 7 → снежная поляна, 8 → осенний лес.
 /// </summary>
 public class CourtThemeManager : MonoBehaviour
 {
@@ -12,8 +13,15 @@ public class CourtThemeManager : MonoBehaviour
     private const string GymWoodBackgroundPath = "Textures/Courts/gym_wood_bg";
     private const string ParkBackgroundPath = "Textures/Courts/park_bg";
     private const string GymDarkBackgroundPath = "Textures/Courts/gym_dark_bg";
+    private const string BeachBackgroundPath = "Textures/Courts/beach_bg";
+    private const string NeonBackgroundPath = "Textures/Courts/neon_bg";
+    private const string JapaneseBackgroundPath = "Textures/Courts/japanese_bg";
+    private const string SnowBackgroundPath = "Textures/Courts/snow_bg";
+    private const string AutumnBackgroundPath = "Textures/Courts/autumn_bg";
     private const string BlueTablePath = "Textures/Courts/table_blue";
     private const string GreenTablePath = "Textures/Courts/table_green";
+    private const string RedTablePath = "Textures/Courts/table_red";
+    private const string NeonTablePath = "Textures/Courts/table_neon";
 
     private const int BackgroundSortingOrder = -100;
     private const int TableSortingOrder = -10;
@@ -41,7 +49,7 @@ public class CourtThemeManager : MonoBehaviour
         }
     }
 
-    private readonly Theme[] themes = new Theme[3];
+    private readonly Theme[] themes = new Theme[8];
 
     private Camera cam;
     private SpriteRenderer backgroundRenderer;
@@ -77,6 +85,21 @@ public class CourtThemeManager : MonoBehaviour
         themes[2] = new Theme("Спортзал (тёмный, синий стол)",
             Resources.Load<Sprite>(GymDarkBackgroundPath),
             Resources.Load<Sprite>(BlueTablePath));
+        themes[3] = new Theme("Пляж (синий стол)",
+            Resources.Load<Sprite>(BeachBackgroundPath),
+            Resources.Load<Sprite>(BlueTablePath));
+        themes[4] = new Theme("Неоновая крыша (неоновый стол)",
+            Resources.Load<Sprite>(NeonBackgroundPath),
+            Resources.Load<Sprite>(NeonTablePath));
+        themes[5] = new Theme("Японский сад (красный стол)",
+            Resources.Load<Sprite>(JapaneseBackgroundPath),
+            Resources.Load<Sprite>(RedTablePath));
+        themes[6] = new Theme("Снежная поляна (синий стол)",
+            Resources.Load<Sprite>(SnowBackgroundPath),
+            Resources.Load<Sprite>(BlueTablePath));
+        themes[7] = new Theme("Осенний лес (зелёный стол)",
+            Resources.Load<Sprite>(AutumnBackgroundPath),
+            Resources.Load<Sprite>(GreenTablePath));
 
         CreateVisuals();
     }
