@@ -3,7 +3,7 @@ using UnityEngine;
 
 /// <summary>
 /// Звук игры:
-///   • музыка: в меню — ускоренный энергичный вариант, в матче — ещё более быстрый и заметно тише;
+///   • музыка: в меню — один ускоренный трек, в матче — случайный из шести обработанных треков (тихо);
 ///   • удар ракеткой по мячу (3 варианта);
 ///   • голос при ударе: «Ах» / «Ух» женским или низким мужским тоном.
 ///
@@ -20,7 +20,7 @@ public class AudioManager : MonoBehaviour
     private const float DefaultVolume = 0.8f;
 
     private const string MenuMusicPath = "Audio/Music/new_music_menu";
-    private const string MatchMusicPath = "Audio/Music/new_music_match";
+    private const string MatchMusicFolder = "Audio/Music/Match";
     private const string HitFolder = "Audio/SFX";
     private const string VoiceFolder = "Audio/Voice";
 
@@ -56,7 +56,7 @@ public class AudioManager : MonoBehaviour
     private AudioSource voiceSource;
 
     private AudioClip menuMusic;
-    private AudioClip matchMusic;
+    private AudioClip[] matchClips;
     private AudioClip[] hitClips;
     private AudioClip[] femaleVoices;
     private AudioClip[] maleVoices;
@@ -65,6 +65,8 @@ public class AudioManager : MonoBehaviour
     private MainMenuManager menu;
     private float menuMusicFade;
     private float matchMusicFade;
+    private int appliedMatchSerial = -1;
+    private int lastMatchClipIndex = -1;
     private int nextVoiceIndex;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -122,15 +124,21 @@ public class AudioManager : MonoBehaviour
         if (menuMusic == null) Debug.LogWarning($"[Audio] Не найден клип {MenuMusicPath}");
         else menuMusic.LoadAudioData();
 
-        matchMusic = Resources.Load<AudioClip>(MatchMusicPath);
-        if (matchMusic == null)
+        // В матче доступны шесть треков: обработанный new_music_menu и пять треков из Match.
+        var matchTracks = new List<AudioClip>();
+        if (menuMusic != null) matchTracks.Add(menuMusic);
+        foreach (AudioClip clip in Resources.LoadAll<AudioClip>(MatchMusicFolder))
         {
-            Debug.LogWarning($"[Audio] Не найден клип {MatchMusicPath} — в матче будет играть вариант из меню");
-            matchMusic = menuMusic;
+            if (clip != null && clip != menuMusic) matchTracks.Add(clip);
         }
+        matchTracks.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
+        matchClips = matchTracks.ToArray();
+        if (matchClips.Length == 0)
+            Debug.LogWarning("[Audio] Нет треков для матча — музыка в матче играть не будет");
         else
         {
-            matchMusic.LoadAudioData();
+            Preload(matchClips);
+            Debug.Log($"[Audio] Треков для матча: {matchClips.Length}");
         }
 
         var hits = new List<AudioClip>();
@@ -202,11 +210,39 @@ public class AudioManager : MonoBehaviour
     {
         if (menu == null) menu = UnityEngine.Object.FindFirstObjectByType<MainMenuManager>();
 
-        // В меню звучит ускоренный трек, в матче — его ещё более быстрый и тихий вариант.
-        // Переключаемся с плавным кроссфейдом.
+        // В меню звучит new_music_menu, в матче — случайный трек из шести.
         bool inMatch = menu != null && menu.InMatch;
         bool wantMenuMusic = !inMatch && menuMusic != null;
-        bool wantMatchMusic = inMatch && matchMusic != null;
+        bool wantMatchMusic = inMatch && matchClips != null && matchClips.Length > 0;
+
+        if (inMatch)
+        {
+            GameManager game = GameManager.Instance;
+            int matchSerial = game != null ? game.MatchSerial : appliedMatchSerial;
+            if (matchSerial != appliedMatchSerial)
+            {
+                appliedMatchSerial = matchSerial;
+                AudioClip nextClip = PickMatchClip();
+                if (nextClip != null)
+                {
+                    if (matchMusicSource.isPlaying) matchMusicSource.Stop();
+                    matchMusicSource.clip = nextClip;
+                    matchMusicSource.volume = 0f;
+                    matchMusicSource.time = 0f;
+                    matchMusicSource.Play();
+                    matchMusicFade = 0f;
+                }
+            }
+        }
+
+        // Если источник в матче оказался остановлен — запускаем уже выбранный трек.
+        if (wantMatchMusic && !matchMusicSource.isPlaying && matchMusicSource.clip != null)
+        {
+            matchMusicSource.volume = 0f;
+            matchMusicSource.Play();
+            matchMusicFade = 0f;
+        }
+
         float fadeStep = Time.unscaledDeltaTime / MusicFadeTime;
         menuMusicFade = Mathf.MoveTowards(menuMusicFade, wantMenuMusic ? 1f : 0f, fadeStep);
         matchMusicFade = Mathf.MoveTowards(matchMusicFade, wantMatchMusic ? 1f : 0f, fadeStep);
@@ -222,13 +258,7 @@ public class AudioManager : MonoBehaviour
             menuMusicSource.Stop();
         }
 
-        if (wantMatchMusic && !matchMusicSource.isPlaying)
-        {
-            matchMusicSource.clip = matchMusic;
-            matchMusicSource.volume = 0f;
-            matchMusicSource.Play();
-        }
-        else if (!wantMatchMusic && matchMusicFade <= 0.0001f && matchMusicSource.isPlaying)
+        if (!wantMatchMusic && matchMusicFade <= 0.0001f && matchMusicSource.isPlaying)
         {
             matchMusicSource.Stop();
         }
@@ -238,6 +268,24 @@ public class AudioManager : MonoBehaviour
         matchMusicSource.volume = matchMusicFade * masterVolume * MatchMusicGain;
 
         ApplySfxVolumes();
+    }
+
+    private AudioClip PickMatchClip()
+    {
+        if (matchClips == null || matchClips.Length == 0) return null;
+
+        int index = 0;
+        if (matchClips.Length > 1)
+        {
+            do
+            {
+                index = UnityEngine.Random.Range(0, matchClips.Length);
+            }
+            while (index == lastMatchClipIndex);
+        }
+
+        lastMatchClipIndex = index;
+        return matchClips[index];
     }
 
     private void ApplySfxVolumes()
