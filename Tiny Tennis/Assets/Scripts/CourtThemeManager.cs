@@ -52,6 +52,7 @@ public class CourtThemeManager : MonoBehaviour
     private readonly Theme[] themes = new Theme[8];
 
     private Camera cam;
+    private Vector3 cameraRestPosition;
     private SpriteRenderer backgroundRenderer;
     private SpriteRenderer tableRenderer;
     private SpriteRenderer originalTableRenderer;
@@ -129,6 +130,8 @@ public class CourtThemeManager : MonoBehaviour
 
         cam = Camera.main;
         if (cam == null) cam = UnityEngine.Object.FindFirstObjectByType<Camera>();
+        if (cam != null)
+            cameraRestPosition = new Vector3(cam.transform.position.x, cam.transform.position.y, 0f);
 
         ApplyTheme(0);
 
@@ -149,7 +152,12 @@ public class CourtThemeManager : MonoBehaviour
     private void LateUpdate()
     {
         if (backgroundRenderer == null || backgroundRenderer.sprite == null) return;
-        if (cam == null) cam = Camera.main;
+        if (cam == null)
+        {
+            cam = Camera.main;
+            if (cam != null)
+                cameraRestPosition = new Vector3(cam.transform.position.x, cam.transform.position.y, 0f);
+        }
         if (cam == null || !cam.orthographic) return;
 
         float viewHeight = cam.orthographicSize * 2f;
@@ -161,9 +169,9 @@ public class CourtThemeManager : MonoBehaviour
         float scale = Mathf.Max(viewWidth / native.x, viewHeight / native.y) * BackgroundOverscan;
         backgroundRenderer.transform.localScale = new Vector3(scale, scale, 1f);
 
-        // Фон следует за камерой (в том числе во время тряски).
-        Vector3 cameraPosition = cam.transform.position;
-        backgroundRenderer.transform.position = new Vector3(cameraPosition.x, cameraPosition.y, 0f);
+        // Фон стоит в мире вместе со столом и персонажами. Поэтому лёгкая тряска
+        // камеры сдвигает всю сцену целиком, а не один стол относительно фона.
+        backgroundRenderer.transform.position = cameraRestPosition;
     }
 
     /// <summary>Применить тему по индексу: 0 — спортзал, 1 — парк, 2 — тёмный спортзал.</summary>

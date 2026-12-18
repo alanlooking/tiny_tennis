@@ -1,17 +1,17 @@
 using System.Collections;
 using UnityEngine;
 
-// Трясёт камеру при ударах. Сила зависит от скорости мяча:
-// подача почти не трясёт, разгоненный мяч — заметно.
+// Очень лёгкое вздрагивание камеры при сильных ударах.
+// Смещение — доли пикселя/единицы: экран едва заметно вздрагивает целиком.
 public class CameraShake : MonoBehaviour
 {
     [Header("Сила (смещение в юнитах)")]
-    [SerializeField] private float minIntensity = 0.06f;
-    [SerializeField] private float maxIntensity = 0.25f;
+    [SerializeField] private float minIntensity = 0.004f;
+    [SerializeField] private float maxIntensity = 0.014f;
 
     [Header("Длительность (сек)")]
-    [SerializeField] private float minDuration = 0.08f;
-    [SerializeField] private float maxDuration = 0.22f;
+    [SerializeField] private float minDuration = 0.05f;
+    [SerializeField] private float maxDuration = 0.12f;
 
     [Header("Порог")]
     [Tooltip("Удары слабее этого (0..1) камеру не трясут — подача и лёгкие удары")]

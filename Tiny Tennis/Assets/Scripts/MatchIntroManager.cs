@@ -4,7 +4,7 @@ using UnityEngine.UI;
 /// <summary>
 /// Вступительная реплика соперника перед матчем. Создаётся сама при запуске сцены.
 /// Когда начинается новый матч, игра ставится на паузу и показывает портрет,
-/// имя и случайную реплику соперника. Продолжение — Пробел / Enter / клик.
+/// имя и случайную реплику соперника. Продолжение — только Пробел / Enter.
 /// </summary>
 public class MatchIntroManager : MonoBehaviour
 {
@@ -87,11 +87,11 @@ public class MatchIntroManager : MonoBehaviour
         if (!isShowing) return;
         BlinkHint();
 
-        // Не даём тому же клику/нажатию, которым запустили матч, сразу закрыть окно.
+        // Не даём тому же нажатию, которым запустили матч, сразу закрыть окно.
         if (Time.unscaledTime - showTimeUnscaled < InputGuardSeconds) return;
 
         if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return) ||
-            Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetMouseButtonDown(0))
+            Input.GetKeyDown(KeyCode.KeypadEnter))
         {
             ContinueIntro();
         }

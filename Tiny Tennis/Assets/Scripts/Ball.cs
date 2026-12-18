@@ -57,6 +57,8 @@ public class Ball : MonoBehaviour
     // Game feel: события для камеры, трейла и UI
     public event Action<int, float> OnRallyHit;
     public event Action OnRallyReset;
+    /// <summary>Мяч впервые попал в целевую зону стороны: true — сторона бота (противника), false — наша.</summary>
+    public event Action<bool> OnBallLanded;
     public event Action<int, int> OnSuperChargeChanged; // (заряд, максимум)
 
     private Rigidbody2D rb;
@@ -218,6 +220,7 @@ public class Ball : MonoBehaviour
 
         if ((isHeadingToBot && isBotSideArea) || (!isHeadingToBot && !isBotSideArea))
         {
+            if (!hasHitTargetArea) OnBallLanded?.Invoke(isBotSideArea);
             hasHitTargetArea = true;
             Debug.Log($"[TargetArea] Мяч попал в стол {(isBotSideArea ? "Бота" : "Игрока")}!");
         }
