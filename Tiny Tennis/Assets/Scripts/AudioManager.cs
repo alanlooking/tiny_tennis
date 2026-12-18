@@ -3,7 +3,7 @@ using UnityEngine;
 
 /// <summary>
 /// Звук игры:
-///   • спокойная музыка в главном меню (запускается сама, затихает на время матча);
+///   • музыка: в меню — ускоренный энергичный вариант, в матче — ещё более быстрый и заметно тише;
 ///   • удар ракеткой по мячу (3 варианта);
 ///   • голос при ударе: «Ах» / «Ух» женским или низким мужским тоном.
 ///
@@ -19,12 +19,15 @@ public class AudioManager : MonoBehaviour
     private const string SoundsPrefsKey = "Settings_SoundsVolume";
     private const float DefaultVolume = 0.8f;
 
-    private const string MenuMusicPath = "Audio/Music/menu_theme";
+    private const string MenuMusicPath = "Audio/Music/new_music_menu";
+    private const string MatchMusicPath = "Audio/Music/new_music_match";
     private const string HitFolder = "Audio/SFX";
     private const string VoiceFolder = "Audio/Voice";
 
     // Итоговая громкость = ползунок * множитель. Музыка тише эффектов.
-    private const float MusicGain = 0.55f;
+    private const float MenuMusicGain = 0.55f;
+    // В матче музыка намеренно сильно приглушена: примерно на 12 дБ тише меню.
+    private const float MatchMusicGain = 0.14f;
     private const float HitGain = 0.85f;
     // Голоса «Ах»/«Ух» пока приглушены, чтобы отчётливо слышать удар ракетки.
     // Вернуть прежнюю громкость: VoiceGain = 0.62f.
@@ -47,18 +50,21 @@ public class AudioManager : MonoBehaviour
         get { EnsureVolumesLoaded(); return soundVolume; }
     }
 
-    private AudioSource musicSource;
+    private AudioSource menuMusicSource;
+    private AudioSource matchMusicSource;
     private AudioSource hitSource;
     private AudioSource voiceSource;
 
     private AudioClip menuMusic;
+    private AudioClip matchMusic;
     private AudioClip[] hitClips;
     private AudioClip[] femaleVoices;
     private AudioClip[] maleVoices;
 
     private Ball ball;
     private MainMenuManager menu;
-    private float musicFade;
+    private float menuMusicFade;
+    private float matchMusicFade;
     private int nextVoiceIndex;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -86,11 +92,8 @@ public class AudioManager : MonoBehaviour
         Instance = this;
         EnsureVolumesLoaded();
 
-        musicSource = gameObject.AddComponent<AudioSource>();
-        musicSource.playOnAwake = false;
-        musicSource.loop = true;
-        musicSource.spatialBlend = 0f;
-        musicSource.volume = 0f;
+        menuMusicSource = CreateMusicSource();
+        matchMusicSource = CreateMusicSource();
 
         hitSource = gameObject.AddComponent<AudioSource>();
         hitSource.playOnAwake = false;
@@ -103,11 +106,32 @@ public class AudioManager : MonoBehaviour
         LoadClips();
     }
 
+    private AudioSource CreateMusicSource()
+    {
+        var source = gameObject.AddComponent<AudioSource>();
+        source.playOnAwake = false;
+        source.loop = true;
+        source.spatialBlend = 0f;
+        source.volume = 0f;
+        return source;
+    }
+
     private void LoadClips()
     {
         menuMusic = Resources.Load<AudioClip>(MenuMusicPath);
         if (menuMusic == null) Debug.LogWarning($"[Audio] Не найден клип {MenuMusicPath}");
         else menuMusic.LoadAudioData();
+
+        matchMusic = Resources.Load<AudioClip>(MatchMusicPath);
+        if (matchMusic == null)
+        {
+            Debug.LogWarning($"[Audio] Не найден клип {MatchMusicPath} — в матче будет играть вариант из меню");
+            matchMusic = menuMusic;
+        }
+        else
+        {
+            matchMusic.LoadAudioData();
+        }
 
         var hits = new List<AudioClip>();
         foreach (AudioClip clip in Resources.LoadAll<AudioClip>(HitFolder))
@@ -178,22 +202,40 @@ public class AudioManager : MonoBehaviour
     {
         if (menu == null) menu = UnityEngine.Object.FindFirstObjectByType<MainMenuManager>();
 
-        // Музыка играет в меню (и на стартовом экране), на время матча плавно затихает.
-        bool wantMusic = menu != null && !menu.InMatch && menuMusic != null;
-        float target = wantMusic ? 1f : 0f;
-        musicFade = Mathf.MoveTowards(musicFade, target, Time.unscaledDeltaTime / MusicFadeTime);
+        // В меню звучит ускоренный трек, в матче — его ещё более быстрый и тихий вариант.
+        // Переключаемся с плавным кроссфейдом.
+        bool inMatch = menu != null && menu.InMatch;
+        bool wantMenuMusic = !inMatch && menuMusic != null;
+        bool wantMatchMusic = inMatch && matchMusic != null;
+        float fadeStep = Time.unscaledDeltaTime / MusicFadeTime;
+        menuMusicFade = Mathf.MoveTowards(menuMusicFade, wantMenuMusic ? 1f : 0f, fadeStep);
+        matchMusicFade = Mathf.MoveTowards(matchMusicFade, wantMatchMusic ? 1f : 0f, fadeStep);
 
-        if (wantMusic && !musicSource.isPlaying)
+        if (wantMenuMusic && !menuMusicSource.isPlaying)
         {
-            musicSource.clip = menuMusic;
-            musicSource.volume = 0f;
-            musicSource.Play();
+            menuMusicSource.clip = menuMusic;
+            menuMusicSource.volume = 0f;
+            menuMusicSource.Play();
+        }
+        else if (!wantMenuMusic && menuMusicFade <= 0.0001f && menuMusicSource.isPlaying)
+        {
+            menuMusicSource.Stop();
         }
 
-        musicSource.volume = musicFade * Mathf.Clamp01(MusicVolume) * MusicGain;
+        if (wantMatchMusic && !matchMusicSource.isPlaying)
+        {
+            matchMusicSource.clip = matchMusic;
+            matchMusicSource.volume = 0f;
+            matchMusicSource.Play();
+        }
+        else if (!wantMatchMusic && matchMusicFade <= 0.0001f && matchMusicSource.isPlaying)
+        {
+            matchMusicSource.Stop();
+        }
 
-        if (!wantMusic && musicFade <= 0.0001f && musicSource.isPlaying)
-            musicSource.Stop();
+        float masterVolume = Mathf.Clamp01(MusicVolume);
+        menuMusicSource.volume = menuMusicFade * masterVolume * MenuMusicGain;
+        matchMusicSource.volume = matchMusicFade * masterVolume * MatchMusicGain;
 
         ApplySfxVolumes();
     }
