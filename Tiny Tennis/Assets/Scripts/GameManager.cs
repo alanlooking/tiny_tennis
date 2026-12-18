@@ -42,6 +42,9 @@ public class GameManager : MonoBehaviour
     /// <summary>Вызывается, когда матч закончился. true — победил игрок.</summary>
     public event Action<bool> MatchFinished;
 
+    /// <summary>Вызывается после начисления очка. true — очко игроку, false — сопернику.</summary>
+    public event Action<bool> PointAwarded;
+
     /// <summary>Кому передать управление после матча (история). null — обычный возврат в меню.</summary>
     public Action<bool> MatchFlowHandler;
 
@@ -179,6 +182,8 @@ public class GameManager : MonoBehaviour
         }
 
         UpdateUI();
+
+        PointAwarded?.Invoke(playerWonPoint);
 
         if (IsMatchWon(out bool playerWon))
         {

@@ -191,10 +191,10 @@ public class MatchIntroManager : MonoBehaviour
         dim.raycastTarget = true;
 
         RectTransform borderRect = CreateRect("Border", canvasRect);
-        borderRect.anchorMin = borderRect.anchorMax = new Vector2(0.5f, 0.5f);
-        borderRect.pivot = new Vector2(0.5f, 0.5f);
-        borderRect.anchoredPosition = new Vector2(0f, -10f);
-        borderRect.sizeDelta = new Vector2(1128f, 428f);
+        borderRect.anchorMin = borderRect.anchorMax = new Vector2(0.5f, 0f);
+        borderRect.pivot = new Vector2(0.5f, 0f);
+        borderRect.anchoredPosition = new Vector2(0f, 30f);
+        borderRect.sizeDelta = new Vector2(1280f, 310f);
         var border = borderRect.gameObject.AddComponent<Image>();
         border.color = Cream;
         border.raycastTarget = true;
@@ -212,8 +212,8 @@ public class MatchIntroManager : MonoBehaviour
         RectTransform frameRect = CreateRect("PortraitFrame", panelRect);
         frameRect.anchorMin = frameRect.anchorMax = new Vector2(0f, 0.5f);
         frameRect.pivot = new Vector2(0f, 0.5f);
-        frameRect.anchoredPosition = new Vector2(36f, 0f);
-        frameRect.sizeDelta = new Vector2(220f, 220f);
+        frameRect.anchoredPosition = new Vector2(30f, 0f);
+        frameRect.sizeDelta = new Vector2(200f, 200f);
         var frame = frameRect.gameObject.AddComponent<Image>();
         frame.color = Cream;
         frame.raycastTarget = false;
@@ -233,29 +233,29 @@ public class MatchIntroManager : MonoBehaviour
         portraitImage.enabled = false;
 
         // Text
-        labelText = CreateText("Label", panelRect, font, 22, Amber, TextAnchor.MiddleLeft,
-            new Vector2(286f, -28f), new Vector2(794f, 30f));
-        nameText = CreateText("Name", panelRect, font, 40, Cream, TextAnchor.MiddleLeft,
-            new Vector2(286f, -58f), new Vector2(794f, 58f));
+        labelText = CreateText("Label", panelRect, font, 20, Amber, TextAnchor.MiddleLeft,
+            new Vector2(254f, -22f), new Vector2(986f, 26f));
+        nameText = CreateText("Name", panelRect, font, 36, Cream, TextAnchor.MiddleLeft,
+            new Vector2(254f, -48f), new Vector2(986f, 50f));
         nameText.gameObject.AddComponent<Outline>();
         var nameOutline = nameText.GetComponent<Outline>();
         nameOutline.effectColor = new Color(0f, 0f, 0f, 0.8f);
         nameOutline.effectDistance = new Vector2(2f, -2f);
 
-        lineText = CreateText("Line", panelRect, font, 30, Color.white, TextAnchor.UpperLeft,
-            new Vector2(286f, -140f), new Vector2(794f, 168f));
+        lineText = CreateText("Line", panelRect, font, 28, Color.white, TextAnchor.UpperLeft,
+            new Vector2(254f, -112f), new Vector2(986f, 132f));
         lineText.horizontalOverflow = HorizontalWrapMode.Wrap;
         lineText.verticalOverflow = VerticalWrapMode.Overflow;
         lineText.lineSpacing = 1.0f;
 
-        hintText = CreateText("Hint", panelRect, font, 20, Muted, TextAnchor.MiddleLeft,
-            new Vector2(286f, -352f), new Vector2(794f, 28f));
+        hintText = CreateText("Hint", panelRect, font, 18, Muted, TextAnchor.MiddleLeft,
+            new Vector2(254f, -252f), new Vector2(986f, 26f));
 
         RectTransform dividerRect = CreateRect("Divider", panelRect);
         dividerRect.anchorMin = dividerRect.anchorMax = new Vector2(0f, 1f);
         dividerRect.pivot = new Vector2(0f, 1f);
-        dividerRect.anchoredPosition = new Vector2(286f, -122f);
-        dividerRect.sizeDelta = new Vector2(794f, 2f);
+        dividerRect.anchoredPosition = new Vector2(254f, -102f);
+        dividerRect.sizeDelta = new Vector2(986f, 2f);
         var divider = dividerRect.gameObject.AddComponent<Image>();
         divider.color = new Color(0.50f, 0.53f, 0.62f, 0.8f);
         divider.raycastTarget = false;

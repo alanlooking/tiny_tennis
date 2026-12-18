@@ -1,13 +1,15 @@
 using UnityEngine;
 
 /// <summary>
-/// Белая окантовка половины стола на полсекунды в момент попадания мяча.
+/// Бледно-розовая окантовка половины стола на полсекунды в момент попадания мяча.
 /// Подсвечивается сторона, куда прилетел мяч: сторона противника (верх) или наша (низ).
 /// Создаётся сама при запуске сцены, в сцену вешать не нужно.
 /// </summary>
 public class BallLandingHighlight : MonoBehaviour
 {
     public static BallLandingHighlight Instance { get; private set; }
+
+    private static readonly Color PalePink = new Color(1f, 0.72f, 0.82f, 1f);
 
     private const float HighlightDuration = 0.5f;
     private const float FadeTail = 0.15f;
@@ -129,7 +131,8 @@ public class BallLandingHighlight : MonoBehaviour
     private void ApplyAlpha(Side side, float alpha)
     {
         if (side == null || side.Lines == null) return;
-        Color color = new Color(1f, 1f, 1f, alpha);
+        Color color = PalePink;
+        color.a = alpha;
         foreach (SpriteRenderer line in side.Lines) line.color = color;
     }
 
@@ -192,7 +195,7 @@ public class BallLandingHighlight : MonoBehaviour
 
         var renderer = go.AddComponent<SpriteRenderer>();
         renderer.sprite = whiteSprite;
-        renderer.color = Color.white;
+        renderer.color = PalePink;
         renderer.sortingOrder = SortingOrder;
         return renderer;
     }

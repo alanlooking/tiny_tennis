@@ -99,6 +99,8 @@ public class LanguageManager : MonoBehaviour
                 case "difficulty_extra": return "Очень сложный";
                 case "set_player": return "Сет ваш!";
                 case "set_bot": return "Сет соперника";
+                case "point_player": return "Очко игроку";
+                case "point_bot": return "Очко сопернику";
                 case "match_player_won": return "Вы победили в матче!";
                 case "match_bot_won": return "Вы проиграли матч";
                 case "multiplayer_todo": return "Мультиплеер пока в разработке";
@@ -152,6 +154,8 @@ public class LanguageManager : MonoBehaviour
             case "difficulty_extra": return "Extra Hard";
             case "set_player": return "Set won!";
             case "set_bot": return "Opponent's set";
+            case "point_player": return "Point to player";
+            case "point_bot": return "Point to opponent";
             case "match_player_won": return "You won the match!";
             case "match_bot_won": return "You lost the match";
             case "multiplayer_todo": return "Multiplayer is not ready yet";
