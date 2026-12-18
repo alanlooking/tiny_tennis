@@ -71,6 +71,10 @@ public static class PlaySmokeTest
         // Ждём, пока EditorApplication.isPlaying реально станет true
         if (!EditorApplication.isPlaying) return;
 
+        // Автотест не должен застревать на вступительной реплике соперника.
+        if (MatchIntroManager.Instance != null && MatchIntroManager.Instance.IsShowing)
+            MatchIntroManager.Instance.ContinueIntro();
+
         if (!playSeen)
         {
             playSeen = true;

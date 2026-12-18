@@ -80,6 +80,9 @@ public class MainMenuManager : MonoBehaviour
 
     private void Update()
     {
+        // Пока идёт вступление соперника, Esc не должен открывать паузу.
+        if (MatchIntroManager.Instance != null && MatchIntroManager.Instance.IsShowing) return;
+
         if (!Input.GetKeyDown(KeyCode.Escape)) return;
 
         // Настройки, открытые из паузы: Esc = назад в паузу

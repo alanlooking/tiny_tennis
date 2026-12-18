@@ -1,0 +1,35 @@
+# Вступительные реплики соперника перед матчем.
+# Формат строки: номер|русская реплика|английская реплика
+# После правки пересобрать: Tools -> Tiny Tennis -> Rebuild Match Entries
+1|Ну что? Приступим?|Well? Shall we begin?
+2|Уверен, что сможешь одолеть меня?|Think you can beat me?
+3|Сомневаюсь, что кто-то вроде тебя способен выиграть у меня хотя бы 1 очко.|I doubt someone like you could even win a single point against me.
+4|Перспективы у тебя туманные, но, пожалуй, дам тебе шанс.|Your prospects look pretty dim, but I suppose I'll give you a chance.
+5|Стыд!|Shame!
+6|Начнём!|Let's begin!
+7|Разговоры закончены.|Enough talk.
+8|Просто сделаю свою работу и пойду дальше.|I'll just do my job and move on.
+9|Надеюсь, ты хорошо подготовился - жалеть не буду.|I hope you came prepared - I won't hold back.
+10|Покажи всё, на что способен.|Show me what you can do.
+11|Мне нужен достойный соперник.|I need a worthy opponent.
+12|Твой план работает ровно до первой подачи.|Your plan works right up until the first serve.
+13|Сегодня мы либо войдем в легенды, либо станем частью истории.|Today we either become legends or part of history.
+14|Все, кто были до меня - лишь разминка. Сейчас для тебя начнется испытание.|Everyone before you was just a warm-up. Your real challenge starts now.
+15|Можешь сразу сдаваться. Сэкономим друг другу время.|You might as well give up now. Let's save each other some time.
+16|Сегодня ты узнаешь многое о своих слабых местах.|Today you'll learn a lot about your weaknesses.
+17|Надеюсь, ты взял блокнот. Сейчас начнется мастер класс.|I hope you brought a notebook. The master class starts now.
+18|Спорим, ты не успеешь даже понять, откуда прилетело?|I bet you won't even see it coming.
+19|Сделаем все быстро. У меня еще есть дела на вечер.|Let's make this quick. I've got things to do tonight.
+20|Не напрягайся так. Проигрывать лучшему - совсем не стыдно.|Don't try so hard. Losing to the best is nothing to be ashamed of.
+21|Погнали, покажу тебе, как это делается на самом деле.|Let's go - I'll show you how it's really done.
+22|Ну что, проверим, чему ты научился с момента последнего поражения?|Shall we see what you've learned since your last defeat?
+23|Для приличия сделаю вид, что мне было сложно.|For appearances' sake, I'll pretend this was hard.
+24|Только не плачь после поражения.|Just don't cry after you lose.
+25|Сегодня я продлю свою серию побед.|Today I'll extend my winning streak.
+26|Ну что ты такой серьезный?|Why so serious?
+27|Мы оба знаем, чем все закончится.|We both know how this ends.
+28|Готовься бегать за мячом.|Get ready to chase the ball.
+29|Прошу, постарайся хотя бы попадать по столу.|Please, at least try to hit the table.
+30|Могу играть левой, чтобы была хоть какая-то интрига.|I could play left-handed, just to keep it interesting.
+31|Надеюсь, ты любишь бегать. Сегодня у тебя будет кардио.|I hope you like running. Today is cardio day.
+32|Давай! Покажи, что я не зря пришел.|Come on! Show me I didn't come here for nothing.

@@ -1,0 +1,322 @@
+using UnityEngine;
+using UnityEngine.UI;
+
+/// <summary>
+/// Вступительная реплика соперника перед матчем. Создаётся сама при запуске сцены.
+/// Когда начинается новый матч, игра ставится на паузу и показывает портрет,
+/// имя и случайную реплику соперника. Продолжение — Пробел / Enter / клик.
+/// </summary>
+public class MatchIntroManager : MonoBehaviour
+{
+    public static MatchIntroManager Instance { get; private set; }
+
+    private const string EntriesResourcePath = "MatchEntriesData";
+    private const int CanvasSortingOrder = 200;
+    private const float IntroDimAlpha = 0.62f;
+    private const float InputGuardSeconds = 0.2f;
+
+    private static readonly Color Amber = new Color(0.96f, 0.76f, 0.30f, 1f);
+    private static readonly Color Cream = new Color(0.96f, 0.92f, 0.82f, 1f);
+    private static readonly Color PanelColor = new Color(0.075f, 0.082f, 0.12f, 0.98f);
+    private static readonly Color Muted = new Color(0.70f, 0.73f, 0.78f, 1f);
+
+    private MatchEntriesData entries;
+    private GameManager game;
+    private GameObject canvasRoot;
+    private Image portraitImage;
+    private Text labelText;
+    private Text nameText;
+    private Text lineText;
+    private Text hintText;
+
+    private bool isShowing;
+    private bool resumeInLateUpdate;
+    private bool initialized;
+    private int appliedSerial = -1;
+    private int lastEntry = -1;
+    private int currentEntry = -1;
+    private float showTimeUnscaled;
+
+    public bool IsShowing => isShowing;
+    public int CurrentEntryIndex => currentEntry;
+    public string CurrentLine => lineText != null ? lineText.text : string.Empty;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
+    private static void Bootstrap()
+    {
+        if (UnityEngine.Object.FindFirstObjectByType<MatchIntroManager>() != null) return;
+        new GameObject("MatchIntroManager").AddComponent<MatchIntroManager>();
+    }
+
+    private void Awake()
+    {
+        if (Instance != null && Instance != this)
+        {
+            Destroy(gameObject);
+            return;
+        }
+
+        Instance = this;
+        entries = Resources.Load<MatchEntriesData>(EntriesResourcePath);
+        if (entries == null || entries.Count == 0)
+        {
+            Debug.LogWarning("[MatchIntro] Не найден MatchEntriesData — вступительные реплики отключены");
+            return;
+        }
+
+        BuildUi();
+    }
+
+    private void Update()
+    {
+        if (game == null) game = GameManager.Instance;
+        if (game != null)
+        {
+            if (!initialized)
+            {
+                initialized = true;
+                appliedSerial = game.MatchSerial;
+            }
+            else if (game.MatchSerial != appliedSerial)
+            {
+                appliedSerial = game.MatchSerial;
+                ShowIntro(game.BotSkin);
+            }
+        }
+
+        if (!isShowing) return;
+        BlinkHint();
+
+        // Не даём тому же клику/нажатию, которым запустили матч, сразу закрыть окно.
+        if (Time.unscaledTime - showTimeUnscaled < InputGuardSeconds) return;
+
+        if (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return) ||
+            Input.GetKeyDown(KeyCode.KeypadEnter) || Input.GetMouseButtonDown(0))
+        {
+            ContinueIntro();
+        }
+    }
+
+    private void LateUpdate()
+    {
+        if (!resumeInLateUpdate) return;
+        resumeInLateUpdate = false;
+        if (isShowing) return;
+        Time.timeScale = 1f;
+    }
+
+    private void OnDestroy()
+    {
+        if (isShowing) Time.timeScale = 1f;
+        if (Instance == this) Instance = null;
+    }
+
+    /// <summary>Закрыть вступление и дать матчу продолжиться.</summary>
+    public void ContinueIntro()
+    {
+        if (!isShowing) return;
+        isShowing = false;
+        if (canvasRoot != null) canvasRoot.SetActive(false);
+        resumeInLateUpdate = true;
+    }
+
+    private void ShowIntro(CharacterSkin opponent)
+    {
+        if (entries == null || entries.Count == 0 || canvasRoot == null) return;
+
+        int count = entries.Count;
+        int index = 0;
+        if (count > 1)
+        {
+            do { index = Random.Range(0, count); } while (index == lastEntry);
+        }
+        lastEntry = index;
+        currentEntry = index;
+
+        bool russian = LanguageManager.Instance == null ||
+                       LanguageManager.Instance.Current == LanguageManager.Language.Russian;
+
+        labelText.text = LanguageManager.Upper(LanguageManager.Get("intro_opponent"));
+        nameText.text = opponent != null ? LanguageManager.Upper(opponent.GetDisplayName(russian)) : string.Empty;
+        lineText.text = LanguageManager.Upper(entries.GetLine(index, russian));
+        hintText.text = LanguageManager.Upper(LanguageManager.Get("intro_hint"));
+
+        bool hasPortrait = opponent != null && opponent.portrait != null;
+        portraitImage.sprite = hasPortrait ? opponent.portrait : null;
+        portraitImage.enabled = hasPortrait;
+
+        canvasRoot.SetActive(true);
+        isShowing = true;
+        resumeInLateUpdate = false;
+        showTimeUnscaled = Time.unscaledTime;
+        Time.timeScale = 0f;
+        BlinkHint();
+    }
+
+    private void BlinkHint()
+    {
+        if (hintText == null) return;
+        Color c = Muted;
+        c.a = Mathf.Lerp(0.45f, 1f, (Mathf.Sin(Time.unscaledTime * 5f) + 1f) * 0.5f);
+        hintText.color = c;
+    }
+
+    // ---------------------------------------------------------------- UI
+
+    private void BuildUi()
+    {
+        Font font = FindPixelFont();
+        if (font == null) font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+
+        var canvasObject = new GameObject("MatchIntroCanvas", typeof(RectTransform));
+        canvasObject.transform.SetParent(transform, false);
+        var canvas = canvasObject.AddComponent<Canvas>();
+        canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+        canvas.sortingOrder = CanvasSortingOrder;
+
+        var scaler = canvasObject.AddComponent<CanvasScaler>();
+        scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+        scaler.referenceResolution = new Vector2(1920f, 1080f);
+        scaler.screenMatchMode = CanvasScaler.ScreenMatchMode.MatchWidthOrHeight;
+        scaler.matchWidthOrHeight = 0.5f;
+        canvasObject.AddComponent<GraphicRaycaster>();
+        canvasRoot = canvasObject;
+
+        RectTransform canvasRect = (RectTransform)canvasObject.transform;
+
+        RectTransform dimRect = CreateRect("Dim", canvasRect);
+        Stretch(dimRect);
+        var dim = dimRect.gameObject.AddComponent<Image>();
+        dim.color = new Color(0f, 0f, 0f, IntroDimAlpha);
+        dim.raycastTarget = true;
+
+        RectTransform borderRect = CreateRect("Border", canvasRect);
+        borderRect.anchorMin = borderRect.anchorMax = new Vector2(0.5f, 0.5f);
+        borderRect.pivot = new Vector2(0.5f, 0.5f);
+        borderRect.anchoredPosition = new Vector2(0f, -10f);
+        borderRect.sizeDelta = new Vector2(1128f, 428f);
+        var border = borderRect.gameObject.AddComponent<Image>();
+        border.color = Cream;
+        border.raycastTarget = true;
+
+        RectTransform panelRect = CreateRect("Panel", borderRect);
+        panelRect.anchorMin = Vector2.zero;
+        panelRect.anchorMax = Vector2.one;
+        panelRect.offsetMin = new Vector2(4f, 4f);
+        panelRect.offsetMax = new Vector2(-4f, -4f);
+        var panel = panelRect.gameObject.AddComponent<Image>();
+        panel.color = PanelColor;
+        panel.raycastTarget = true;
+
+        // Portrait
+        RectTransform frameRect = CreateRect("PortraitFrame", panelRect);
+        frameRect.anchorMin = frameRect.anchorMax = new Vector2(0f, 0.5f);
+        frameRect.pivot = new Vector2(0f, 0.5f);
+        frameRect.anchoredPosition = new Vector2(36f, 0f);
+        frameRect.sizeDelta = new Vector2(220f, 220f);
+        var frame = frameRect.gameObject.AddComponent<Image>();
+        frame.color = Cream;
+        frame.raycastTarget = false;
+
+        RectTransform portraitBackRect = CreateRect("PortraitBack", frameRect);
+        Stretch(portraitBackRect, 6f);
+        var portraitBack = portraitBackRect.gameObject.AddComponent<Image>();
+        portraitBack.color = new Color(0.13f, 0.14f, 0.19f, 1f);
+        portraitBack.raycastTarget = false;
+
+        RectTransform portraitRect = CreateRect("Portrait", portraitBackRect);
+        Stretch(portraitRect);
+        portraitImage = portraitRect.gameObject.AddComponent<Image>();
+        portraitImage.color = Color.white;
+        portraitImage.preserveAspect = true;
+        portraitImage.raycastTarget = false;
+        portraitImage.enabled = false;
+
+        // Text
+        labelText = CreateText("Label", panelRect, font, 22, Amber, TextAnchor.MiddleLeft,
+            new Vector2(286f, -28f), new Vector2(794f, 30f));
+        nameText = CreateText("Name", panelRect, font, 40, Cream, TextAnchor.MiddleLeft,
+            new Vector2(286f, -58f), new Vector2(794f, 58f));
+        nameText.gameObject.AddComponent<Outline>();
+        var nameOutline = nameText.GetComponent<Outline>();
+        nameOutline.effectColor = new Color(0f, 0f, 0f, 0.8f);
+        nameOutline.effectDistance = new Vector2(2f, -2f);
+
+        lineText = CreateText("Line", panelRect, font, 30, Color.white, TextAnchor.UpperLeft,
+            new Vector2(286f, -140f), new Vector2(794f, 168f));
+        lineText.horizontalOverflow = HorizontalWrapMode.Wrap;
+        lineText.verticalOverflow = VerticalWrapMode.Overflow;
+        lineText.lineSpacing = 1.0f;
+
+        hintText = CreateText("Hint", panelRect, font, 20, Muted, TextAnchor.MiddleLeft,
+            new Vector2(286f, -352f), new Vector2(794f, 28f));
+
+        RectTransform dividerRect = CreateRect("Divider", panelRect);
+        dividerRect.anchorMin = dividerRect.anchorMax = new Vector2(0f, 1f);
+        dividerRect.pivot = new Vector2(0f, 1f);
+        dividerRect.anchoredPosition = new Vector2(286f, -122f);
+        dividerRect.sizeDelta = new Vector2(794f, 2f);
+        var divider = dividerRect.gameObject.AddComponent<Image>();
+        divider.color = new Color(0.50f, 0.53f, 0.62f, 0.8f);
+        divider.raycastTarget = false;
+
+        canvasObject.SetActive(false);
+    }
+
+    private static Font FindPixelFont()
+    {
+        Text[] texts = UnityEngine.Object.FindObjectsByType<Text>(
+            FindObjectsInactive.Include, FindObjectsSortMode.None);
+
+        foreach (Text text in texts)
+        {
+            if (text.font != null &&
+                text.font.name.ToLowerInvariant().Contains("boldpixel"))
+                return text.font;
+        }
+
+        foreach (Text text in texts)
+        {
+            if (text.font != null) return text.font;
+        }
+
+        return null;
+    }
+
+    private static RectTransform CreateRect(string name, Transform parent)
+    {
+        var go = new GameObject(name, typeof(RectTransform));
+        var rect = (RectTransform)go.transform;
+        rect.SetParent(parent, false);
+        return rect;
+    }
+
+    private static void Stretch(RectTransform rect, float inset = 0f)
+    {
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = new Vector2(inset, inset);
+        rect.offsetMax = new Vector2(-inset, -inset);
+    }
+
+    private static Text CreateText(string name, Transform parent, Font font, int size, Color color,
+        TextAnchor alignment, Vector2 anchoredPosition, Vector2 sizeDelta)
+    {
+        RectTransform rect = CreateRect(name, parent);
+        rect.anchorMin = rect.anchorMax = new Vector2(0f, 1f);
+        rect.pivot = new Vector2(0f, 1f);
+        rect.anchoredPosition = anchoredPosition;
+        rect.sizeDelta = sizeDelta;
+
+        var text = rect.gameObject.AddComponent<Text>();
+        text.font = font;
+        text.fontSize = size;
+        text.color = color;
+        text.alignment = alignment;
+        text.raycastTarget = false;
+        text.supportRichText = false;
+        text.horizontalOverflow = HorizontalWrapMode.Overflow;
+        text.verticalOverflow = VerticalWrapMode.Truncate;
+        return text;
+    }
+}
