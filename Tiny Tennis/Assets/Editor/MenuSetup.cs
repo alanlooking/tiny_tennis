@@ -36,6 +36,12 @@ public static class MenuSetup
 
     private const string BackgroundPath = "Assets/Sprites/ui/menu_bg.png";
     private const string ButtonFolder = "Assets/Sprites/ui/buttons";
+    private const string SettingsControlFolder = "Assets/Sprites/ui/controls";
+    private const string SettingsTrackPath = SettingsControlFolder + "/slider_track.png";
+    private const string SettingsHandlePath = SettingsControlFolder + "/slider_handle.png";
+    private const string ToggleOnPath = SettingsControlFolder + "/toggle_on.png";
+    private const string ToggleOffPath = SettingsControlFolder + "/toggle_off.png";
+    private const string BallPixelPath = "Assets/Resources/BallPixel.png";
 
     /// <summary>Текст меню: тёмный, потому что фон теперь серый.</summary>
     private static readonly Color MenuTextColor = new Color(0.10f, 0.11f, 0.14f, 1f);
@@ -162,8 +168,27 @@ public static class MenuSetup
         PlateSprite = AssetDatabase.LoadAssetAtPath<Sprite>(PlatePath);
         ConfigureSpriteImporter(SuperFillPath);
         SuperFillSprite = AssetDatabase.LoadAssetAtPath<Sprite>(SuperFillPath);
+        ConfigureSpriteImporter(SettingsTrackPath);
+        ConfigureSpriteImporter(SettingsHandlePath);
+        ConfigureSpriteImporter(ToggleOnPath);
+        ConfigureSpriteImporter(ToggleOffPath);
+        ConfigureSpriteImporter(BallPixelPath, 16f);
         if (SuperFillSprite == null) Log("[WARN] не найден градиент " + SuperFillPath);
         if (PlateSprite == null) Log("[WARN] не найдена плашка " + PlatePath);
+
+        Sprite pixelBallSprite = AssetDatabase.LoadAssetAtPath<Sprite>(BallPixelPath);
+        Ball sceneBall = UnityEngine.Object.FindFirstObjectByType<Ball>();
+        if (sceneBall != null)
+        {
+            SpriteRenderer ballRenderer = sceneBall.GetComponent<SpriteRenderer>();
+            if (ballRenderer != null && pixelBallSprite != null)
+            {
+                ballRenderer.sprite = pixelBallSprite;
+                EditorUtility.SetDirty(ballRenderer);
+                Log("Мяч: в сцену установлен спрайт BallPixel");
+            }
+        }
+
         ConfigurePixelFont();
         Sprite backdropSprite = AssetDatabase.LoadAssetAtPath<Sprite>(BackgroundPath);
         if (backdropSprite == null) Log("[WARN] не найден фон " + BackgroundPath);
@@ -236,8 +261,8 @@ public static class MenuSetup
 
         // ---- 6. Start Game
         RectTransform startContent = CreateContent(panels["StartGamePanel"].transform);
-        CreateButton(startContent, "singleplayer", "Button \"Singleplayer\"", ButtonSize, buttonProto, menu.OpenSingleplayer);
-        CreateButton(startContent, "multiplayer", "Button \"Multiplayer\"", ButtonSize, buttonProto, menu.OpenMultiplayer);
+        CreateButton(startContent, "story", "Button \"Story\"", ButtonSize, buttonProto, menu.OpenStory);
+        CreateButton(startContent, "versus", "Button \"Versus\"", ButtonSize, buttonProto, menu.OpenCharacterSelectSPVersus);
         CreateButton(startContent, "back", "Button \"Back\"", SmallButtonSize, buttonProto, menu.GoBack);
         ArrangeChildren(startContent, 14f);
 
@@ -504,6 +529,7 @@ public static class MenuSetup
             Color.white);
 
         Wire(button, onClick);
+        AddButtonSound(button);
         return button;
     }
 
@@ -597,6 +623,7 @@ public static class MenuSetup
             Color.white);
 
         Wire(button, onClick);
+        AddButtonSound(button);
         return button;
     }
 
@@ -697,6 +724,7 @@ public static class MenuSetup
         AddShadow(label.gameObject);
 
         root.SetActive(false);
+        AddButtonSound(button);
         return root;
     }
 
@@ -714,75 +742,65 @@ public static class MenuSetup
         var panelImage = panel.GetComponent<Image>();
         if (panelImage != null)
         {
-            panelImage.color = new Color(0f, 0f, 0f, 0f);
-            panelImage.raycastTarget = false;
+            panelImage.sprite = null;
+            panelImage.type = Image.Type.Simple;
+            panelImage.color = new Color(0.02f, 0.025f, 0.04f, 0.72f);
+            panelImage.raycastTarget = true;
         }
 
-        // SettingsPanel переиспользуется между прогонами — убираем прошлые подписи
+        // SettingsPanel переиспользуется между прогонами — убираем прошлые подписи и кнопки
         foreach (Transform child in panel.transform.Cast<Transform>().ToList())
         {
             bool isCaption = child.name.StartsWith("TT_", StringComparison.Ordinal) ||
                              child.GetComponent<Text>() != null;
-            if (isCaption) UnityEngine.Object.DestroyImmediate(child.gameObject);
+            bool isOldResolutionButton = child.name.StartsWith("TT_Resolution", StringComparison.Ordinal);
+            if (isCaption || isOldResolutionButton) UnityEngine.Object.DestroyImmediate(child.gameObject);
         }
 
-        Text title = CreateText(rect, "Настройки", 32, new Vector2(600, 70), textProto, "settings", TextAnchor.MiddleCenter);
+        Transform oldResolution = panel.transform.Find("Dropdown \"Resolution\"");
+        if (oldResolution != null) UnityEngine.Object.DestroyImmediate(oldResolution.gameObject);
+        Transform oldLanguage = panel.transform.Find("Dropdown \"Language\"");
+        if (oldLanguage != null) UnityEngine.Object.DestroyImmediate(oldLanguage.gameObject);
+
+        Text title = CreateText(rect, "Настройки", 32, new Vector2(600, 70), textProto, "settings",
+            TextAnchor.MiddleCenter, new Vector2(0, 463), Color.white);
         title.gameObject.name = "TT_Title";
-        Place(title.rectTransform, new Vector2(0, 350));
+        AddShadow(title.gameObject);
 
         Transform music = panel.transform.Find("Slider \"Music Volume\"");
         Transform sounds = panel.transform.Find("Slider \"Sounds Volume\"");
         Transform fullscreen = panel.transform.Find("Toggle \"Fullscreen\"");
-        Transform language = panel.transform.Find("Dropdown \"Language\"");
 
-        if (music != null) { Size(music, 460f, 26f); Place((RectTransform)music, new Vector2(0, 205)); }
-        if (sounds != null) { Size(sounds, 460f, 26f); Place((RectTransform)sounds, new Vector2(0, 110)); }
-        if (fullscreen != null) { Size(fullscreen, 460f, 30f); Place((RectTransform)fullscreen, new Vector2(0, 35)); }
-        if (language != null) { Size(language, 460f, 42f); Place((RectTransform)language, new Vector2(0, -195)); }
+        if (music != null) { Size(music, 460f, 76f); Place((RectTransform)music, new Vector2(0, 303)); }
+        if (sounds != null) { Size(sounds, 460f, 76f); Place((RectTransform)sounds, new Vector2(0, 143)); }
+        if (fullscreen != null) { Size(fullscreen, 460f, 80f); Place((RectTransform)fullscreen, new Vector2(0, 43)); }
 
-        Text musicCaption = CreateText(rect, "Музыка", 24, new Vector2(460, 30), textProto, "music", TextAnchor.MiddleLeft, new Vector2(0, 245));
-        Text soundsCaption = CreateText(rect, "Звуки", 24, new Vector2(460, 30), textProto, "sounds", TextAnchor.MiddleLeft, new Vector2(0, 150));
-        Text resolutionCaption = CreateText(rect, "Разрешение", 24, new Vector2(460, 30), textProto, "resolution", TextAnchor.MiddleLeft, new Vector2(0, -30));
-        Text languageCaption = CreateText(rect, "Язык", 24, new Vector2(460, 30), textProto, "language", TextAnchor.MiddleLeft, new Vector2(0, -150));
+        Sprite trackSprite = AssetDatabase.LoadAssetAtPath<Sprite>(SettingsTrackPath);
+        Sprite handleSprite = AssetDatabase.LoadAssetAtPath<Sprite>(SettingsHandlePath);
+        Sprite toggleOnSprite = AssetDatabase.LoadAssetAtPath<Sprite>(ToggleOnPath);
+        Sprite toggleOffSprite = AssetDatabase.LoadAssetAtPath<Sprite>(ToggleOffPath);
+
+        if (music != null) StyleSettingsSlider(music, trackSprite, handleSprite);
+        if (sounds != null) StyleSettingsSlider(sounds, trackSprite, handleSprite);
+        if (fullscreen != null) StyleSettingsToggle(fullscreen, toggleOffSprite, toggleOnSprite);
+
+        Text musicCaption = CreateText(rect, "Музыка", 24, new Vector2(460, 30), textProto, "music",
+            TextAnchor.MiddleLeft, new Vector2(0, 363), Color.white);
+        Text soundsCaption = CreateText(rect, "Звуки", 24, new Vector2(460, 30), textProto, "sounds",
+            TextAnchor.MiddleLeft, new Vector2(0, 203), Color.white);
+        Text resolutionCaption = CreateText(rect, "Разрешение", 24, new Vector2(880, 30), textProto, "resolution",
+            TextAnchor.MiddleCenter, new Vector2(0, -47), Color.white);
+        Text languageCaption = CreateText(rect, "Язык", 24, new Vector2(636, 30), textProto, "language",
+            TextAnchor.MiddleCenter, new Vector2(0, -302), Color.white);
 
         musicCaption.gameObject.name = "TT_Caption_Music";
         soundsCaption.gameObject.name = "TT_Caption_Sounds";
         resolutionCaption.gameObject.name = "TT_Caption_Resolution";
         languageCaption.gameObject.name = "TT_Caption_Language";
-
-        if (fullscreen != null)
-        {
-            Text toggleLabel = fullscreen.GetComponentInChildren<Text>(true);
-            if (toggleLabel != null)
-            {
-                toggleLabel.color = MenuTextColor;
-                toggleLabel.fontSize = 24;
-                toggleLabel.alignment = TextAnchor.MiddleLeft;
-                toggleLabel.resizeTextForBestFit = false;
-                AddShadow(toggleLabel.gameObject);
-                AddLocalized(toggleLabel, "fullscreen");
-            }
-        }
-
-        if (language != null)
-        {
-            var dropdown = language.GetComponent<Dropdown>();
-            if (dropdown != null)
-            {
-                dropdown.options = new List<Dropdown.OptionData>
-                {
-                    new Dropdown.OptionData("РУССКИЙ"),
-                    new Dropdown.OptionData("ENGLISH")
-                };
-                dropdown.captionText = language.Find("Label")?.GetComponent<Text>();
-                dropdown.value = 0;
-                dropdown.RefreshShownValue();
-            }
-        }
-
-        // Разрешение экрана: клонируем дропдаун языка (у него уже есть рабочий Template)
-        Dropdown resolution = CreateResolutionDropdown(panel, language);
-        SetRef(settings, "resolutionDropdown", resolution);
+        AddShadow(musicCaption.gameObject);
+        AddShadow(soundsCaption.gameObject);
+        AddShadow(resolutionCaption.gameObject);
+        AddShadow(languageCaption.gameObject);
 
         // Слушатели навешивает SettingsManager в Start(). Старые persistent-вызовы
         // хранили фиксированные аргументы и ломали значения — чистим их.
@@ -793,40 +811,159 @@ public static class MenuSetup
         if (oldBack != null) UnityEngine.Object.DestroyImmediate(oldBack.gameObject);
 
         Button back = CreateButton(rect, "back", "Button \"Back\"", SmallButtonSize, buttonProto, menu.GoBack);
-        Place(back.GetComponent<RectTransform>(), new Vector2(0, -345));
+        Place(back.GetComponent<RectTransform>(), new Vector2(0, -457));
 
-        // Пиксельный шрифт для всех подписей панели (тумблер, дропдауны, заголовки)
+        // Пять кнопок разрешения вместо выпадающего списка.
+        Button[] resolutionButtons = new Button[SettingsManager.Resolutions.Length];
+        string[] resolutionKeys =
+        {
+            "res_1920x1080", "res_1280x720", "res_1024x768", "res_1280x1024", "res_800x600"
+        };
+
+        for (int i = 0; i < resolutionButtons.Length && i < resolutionKeys.Length; i++)
+        {
+            Vector2Int resolution = SettingsManager.Resolutions[i];
+            Button resolutionButton = CreateButton(rect, resolutionKeys[i],
+                $"TT_Resolution_{i}_{resolution.x}x{resolution.y}", ButtonSize, buttonProto, null);
+            var buttonRect = (RectTransform)resolutionButton.transform;
+            Place(buttonRect, i < 3
+                ? new Vector2((i - 1) * 300f, -122f)
+                : new Vector2((i - 3) * 300f - 150f, -212f));
+            AddSelectionMarker(resolutionButton);
+            resolutionButtons[i] = resolutionButton;
+        }
+
+        SetButtonArray(settings, "resolutionButtons", resolutionButtons);
+
+        // Две кнопки языка вместо выпадающего списка.
+        Button[] languageButtons = new Button[2];
+        string[] languageKeys = { "language_ru", "language_en" };
+        for (int i = 0; i < languageButtons.Length && i < languageKeys.Length; i++)
+        {
+            Button languageButton = CreateButton(rect, languageKeys[i],
+                $"TT_Language_{i}", ButtonSize, buttonProto, null);
+            Place((RectTransform)languageButton.transform,
+                new Vector2(i == 0 ? -165f : 165f, -365f));
+            AddSelectionMarker(languageButton);
+            languageButtons[i] = languageButton;
+        }
+
+        SetButtonArray(settings, "languageButtons", languageButtons);
+
+        // Пиксельный шрифт для всех подписей панели (тумблер, кнопки, заголовки)
         ApplyFontRecursive(panel.transform);
     }
 
-    /// <summary>Клонирует дропдаун и заполняет его списком разрешений.</summary>
-    private static Dropdown CreateResolutionDropdown(GameObject panel, Transform language)
+    private static void StyleSettingsSlider(Transform sliderTransform, Sprite trackSprite, Sprite handleSprite)
     {
-        Transform existing = panel.transform.Find("Dropdown \"Resolution\"");
-        if (existing == null)
-        {
-            if (language == null) return null;
+        var slider = sliderTransform.GetComponent<Slider>();
+        if (slider == null) return;
 
-            GameObject clone = UnityEngine.Object.Instantiate(language.gameObject, panel.transform);
-            clone.name = "Dropdown \"Resolution\"";
-            existing = clone.transform;
+        Transform backgroundTransform = sliderTransform.Find("Background");
+        if (backgroundTransform != null)
+        {
+            var backgroundImage = backgroundTransform.GetComponent<Image>();
+            if (backgroundImage != null)
+            {
+                backgroundImage.sprite = trackSprite;
+                backgroundImage.type = Image.Type.Simple;
+                backgroundImage.preserveAspect = false;
+                backgroundImage.color = Color.white;
+            }
         }
 
-        Size(existing, 460f, 42f);
-        Place((RectTransform)existing, new Vector2(0, -80));
+        if (slider.fillRect != null)
+        {
+            var fillImage = slider.fillRect.GetComponent<Image>();
+            if (fillImage != null)
+            {
+                fillImage.sprite = trackSprite;
+                fillImage.type = Image.Type.Simple;
+                fillImage.preserveAspect = false;
+                fillImage.color = new Color(1f, 0.78f, 0.34f, 1f);
+            }
+        }
 
-        var dropdown = existing.GetComponent<Dropdown>();
-        if (dropdown == null) return null;
+        if (slider.handleRect != null)
+        {
+            var handleImage = slider.handleRect.GetComponent<Image>();
+            if (handleImage != null)
+            {
+                handleImage.sprite = handleSprite;
+                handleImage.type = Image.Type.Simple;
+                handleImage.preserveAspect = false;
+                handleImage.color = Color.white;
+            }
+        }
+    }
 
-        dropdown.options = new List<Dropdown.OptionData>();
-        foreach (Vector2Int size in SettingsManager.Resolutions)
-            dropdown.options.Add(new Dropdown.OptionData($"{size.x} × {size.y}"));
+    private static void StyleSettingsToggle(Transform toggleTransform, Sprite offSprite, Sprite onSprite)
+    {
+        var toggle = toggleTransform.GetComponent<Toggle>();
+        if (toggle == null) return;
 
-        dropdown.captionText = existing.Find("Label")?.GetComponent<Text>();
-        dropdown.value = 0;
-        dropdown.RefreshShownValue();
+        var background = toggle.targetGraphic as Image;
+        if (background != null)
+        {
+            background.sprite = offSprite;
+            background.type = Image.Type.Simple;
+            background.preserveAspect = false;
+            background.color = Color.white;
 
-        return dropdown;
+            var backgroundRect = (RectTransform)background.transform;
+            backgroundRect.anchorMin = backgroundRect.anchorMax = new Vector2(0f, 1f);
+            backgroundRect.pivot = new Vector2(0f, 1f);
+            backgroundRect.sizeDelta = new Vector2(76f, 76f);
+            backgroundRect.anchoredPosition = new Vector2(0f, -2f);
+        }
+
+        var checkmark = toggle.graphic as Image;
+        if (checkmark != null)
+        {
+            checkmark.sprite = onSprite;
+            checkmark.type = Image.Type.Simple;
+            checkmark.preserveAspect = false;
+            checkmark.color = Color.white;
+
+            var checkmarkRect = (RectTransform)checkmark.transform;
+            checkmarkRect.sizeDelta = new Vector2(76f, 76f);
+            checkmarkRect.anchoredPosition = Vector2.zero;
+        }
+
+        Text label = toggle.GetComponentInChildren<Text>(true);
+        if (label != null)
+        {
+            label.color = Color.white;
+            label.fontSize = 24;
+            label.alignment = TextAnchor.MiddleLeft;
+            label.resizeTextForBestFit = false;
+            label.rectTransform.anchorMin = new Vector2(0f, 0f);
+            label.rectTransform.anchorMax = new Vector2(1f, 1f);
+            label.rectTransform.offsetMin = new Vector2(96f, 0f);
+            label.rectTransform.offsetMax = new Vector2(-8f, 0f);
+            AddShadow(label.gameObject);
+            AddLocalized(label, "fullscreen");
+        }
+    }
+
+    private static void AddSelectionMarker(Button button)
+    {
+        if (button == null) return;
+
+        var markerObject = new GameObject("SelectedLine",
+            typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+        markerObject.transform.SetParent(button.transform, false);
+
+        var markerRect = (RectTransform)markerObject.transform;
+        markerRect.anchorMin = markerRect.anchorMax = new Vector2(0.5f, 0f);
+        markerRect.pivot = new Vector2(0.5f, 0f);
+        markerRect.anchoredPosition = new Vector2(0f, 6f);
+        markerRect.sizeDelta = new Vector2(120f, 4f);
+
+        var markerImage = markerObject.GetComponent<Image>();
+        markerImage.color = new Color(0.96f, 0.76f, 0.30f, 1f);
+        markerImage.raycastTarget = false;
+        markerObject.SetActive(false);
     }
 
     /// <summary>Снимает persistent-вызовы со слайдеров/тумблера/дропдаунов панели.</summary>
@@ -1136,7 +1273,7 @@ public static class MenuSetup
         ((RectTransform)gap.transform).sizeDelta = new Vector2(0, height);
     }
 
-    /// <summary>Стартовый экран: огромный TINY TENNIS и «нажмите SPACE».</summary>
+    /// <summary>Стартовый экран: огромный TINY TENNIS и «нажмите любую кнопку».</summary>
     private static StartScreen BuildStartScreen(Sprite backdropSprite, Text textProto)
     {
         // Старые сборки могли оставить дубль
@@ -1168,8 +1305,8 @@ public static class MenuSetup
         AddOutline(title.gameObject, null, 8f);
         title.rectTransform.anchoredPosition = new Vector2(0f, 60f);
 
-        Text prompt = CreateText((RectTransform)canvasObject.transform, "Нажмите SPACE, чтобы продолжить", 32,
-            new Vector2(1200, 60), textProto, "press_space", TextAnchor.MiddleCenter);
+        Text prompt = CreateText((RectTransform)canvasObject.transform, "Нажмите любую кнопку, чтобы продолжить", 32,
+            new Vector2(1200, 60), textProto, "press_any_key", TextAnchor.MiddleCenter);
         prompt.color = Color.white;
         AddOutline(prompt.gameObject);
         prompt.rectTransform.anchoredPosition = new Vector2(0f, -320f);
@@ -1306,6 +1443,7 @@ public static class MenuSetup
         }
 
         Wire(button, onClick);
+        AddButtonSound(button);
         return button;
     }
 
@@ -1431,7 +1569,7 @@ public static class MenuSetup
             text.font = PixelFont;
     }
 
-    private static void ConfigureSpriteImporter(string path)
+    private static void ConfigureSpriteImporter(string path, float pixelsPerUnit = 32f)
     {
         var importer = AssetImporter.GetAtPath(path) as TextureImporter;
         if (importer == null) return;
@@ -1439,7 +1577,7 @@ public static class MenuSetup
         bool changed = false;
         if (importer.textureType != TextureImporterType.Sprite) { importer.textureType = TextureImporterType.Sprite; changed = true; }
         if (importer.spriteImportMode != SpriteImportMode.Single) { importer.spriteImportMode = SpriteImportMode.Single; changed = true; }
-        if (!Mathf.Approximately(importer.spritePixelsPerUnit, 32f)) { importer.spritePixelsPerUnit = 32f; changed = true; }
+        if (!Mathf.Approximately(importer.spritePixelsPerUnit, pixelsPerUnit)) { importer.spritePixelsPerUnit = pixelsPerUnit; changed = true; }
         if (importer.filterMode != FilterMode.Point) { importer.filterMode = FilterMode.Point; changed = true; }
         if (importer.textureCompression != TextureImporterCompression.Uncompressed) { importer.textureCompression = TextureImporterCompression.Uncompressed; changed = true; }
 
@@ -1548,6 +1686,12 @@ public static class MenuSetup
     {
         if (button == null || action == null) return;
         UnityEventTools.AddVoidPersistentListener(button.onClick, action);
+    }
+
+    private static void AddButtonSound(Button button)
+    {
+        if (button != null && button.GetComponent<MenuButtonSound>() == null)
+            button.gameObject.AddComponent<MenuButtonSound>();
     }
 
     private static void ClearListeners(Button button)

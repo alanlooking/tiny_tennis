@@ -1,0 +1,4 @@
+# Rename this file to steam_appid.txt and replace the line below with your numeric
+# Steam App ID from Steamworks. This file is only for local testing from the editor
+# or a build launched outside Steam. Do not include it in the release depot.
+YOUR_APP_ID

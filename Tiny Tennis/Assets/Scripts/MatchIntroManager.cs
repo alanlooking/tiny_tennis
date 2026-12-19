@@ -2,9 +2,10 @@ using UnityEngine;
 using UnityEngine.UI;
 
 /// <summary>
-/// Вступительная реплика соперника перед матчем. Создаётся сама при запуске сцены.
-/// Когда начинается новый матч, игра ставится на паузу и показывает портрет,
-/// имя и случайную реплику соперника. Продолжение — только Пробел / Enter.
+/// Окно перед матчем. Создаётся само при запуске сцены.
+/// Когда начинается новый матч, игра ставится на паузу и сначала показывает портрет,
+/// имя и случайную реплику соперника, а затем — окно обучения управлению.
+/// Продолжение — только Пробел / Enter.
 /// </summary>
 public class MatchIntroManager : MonoBehaviour
 {
@@ -28,8 +29,14 @@ public class MatchIntroManager : MonoBehaviour
     private Text nameText;
     private Text lineText;
     private Text hintText;
+    private GameObject introPanel;
+    private GameObject controlsPanel;
+    private Text controlsTitleText;
+    private Text controlsBodyText;
+    private Text controlsHintText;
 
     private bool isShowing;
+    private bool showingControls;
     private bool skipNextIntro;
     private bool resumeInLateUpdate;
     private bool initialized;
@@ -39,6 +46,7 @@ public class MatchIntroManager : MonoBehaviour
     private float showTimeUnscaled;
 
     public bool IsShowing => isShowing;
+    public bool IsShowingControls => isShowing && showingControls;
     public int CurrentEntryIndex => currentEntry;
     public string CurrentLine => lineText != null ? lineText.text : string.Empty;
 
@@ -122,7 +130,19 @@ public class MatchIntroManager : MonoBehaviour
     public void ContinueIntro()
     {
         if (!isShowing) return;
+
+        if (!showingControls)
+        {
+            showingControls = true;
+            if (introPanel != null) introPanel.SetActive(false);
+            if (controlsPanel != null) controlsPanel.SetActive(true);
+            showTimeUnscaled = Time.unscaledTime;
+            BlinkHint();
+            return;
+        }
+
         isShowing = false;
+        showingControls = false;
         if (canvasRoot != null) canvasRoot.SetActive(false);
         resumeInLateUpdate = true;
     }
@@ -153,6 +173,12 @@ public class MatchIntroManager : MonoBehaviour
         nameText.text = opponent != null ? LanguageManager.Upper(opponent.GetDisplayName(russian)) : string.Empty;
         lineText.text = LanguageManager.Upper(entries.GetLine(index, russian));
         hintText.text = LanguageManager.Upper(LanguageManager.Get("intro_hint"));
+        if (controlsTitleText != null)
+            controlsTitleText.text = LanguageManager.Upper(LanguageManager.Get("controls_title"));
+        if (controlsBodyText != null)
+            controlsBodyText.text = LanguageManager.Upper(LanguageManager.Get("controls_text"));
+        if (controlsHintText != null)
+            controlsHintText.text = LanguageManager.Upper(LanguageManager.Get("intro_hint"));
 
         bool hasPortrait = opponent != null && opponent.portrait != null;
         portraitImage.sprite = hasPortrait ? opponent.portrait : null;
@@ -160,6 +186,9 @@ public class MatchIntroManager : MonoBehaviour
 
         canvasRoot.SetActive(true);
         isShowing = true;
+        showingControls = false;
+        if (introPanel != null) introPanel.SetActive(true);
+        if (controlsPanel != null) controlsPanel.SetActive(false);
         resumeInLateUpdate = false;
         showTimeUnscaled = Time.unscaledTime;
         Time.timeScale = 0f;
@@ -168,10 +197,10 @@ public class MatchIntroManager : MonoBehaviour
 
     private void BlinkHint()
     {
-        if (hintText == null) return;
         Color c = Muted;
         c.a = Mathf.Lerp(0.45f, 1f, (Mathf.Sin(Time.unscaledTime * 5f) + 1f) * 0.5f);
-        hintText.color = c;
+        if (hintText != null) hintText.color = c;
+        if (controlsHintText != null) controlsHintText.color = c;
     }
 
     // ---------------------------------------------------------------- UI
@@ -220,6 +249,7 @@ public class MatchIntroManager : MonoBehaviour
         var panel = panelRect.gameObject.AddComponent<Image>();
         panel.color = PanelColor;
         panel.raycastTarget = true;
+        introPanel = panelRect.gameObject;
 
         // Portrait
         RectTransform frameRect = CreateRect("PortraitFrame", panelRect);
@@ -272,6 +302,31 @@ public class MatchIntroManager : MonoBehaviour
         var divider = dividerRect.gameObject.AddComponent<Image>();
         divider.color = new Color(0.50f, 0.53f, 0.62f, 0.8f);
         divider.raycastTarget = false;
+
+        // Вторая страница окна — обучение управлению (показывается каждый новый матч).
+        RectTransform controlsPanelRect = CreateRect("ControlsPanel", borderRect);
+        controlsPanelRect.anchorMin = Vector2.zero;
+        controlsPanelRect.anchorMax = Vector2.one;
+        controlsPanelRect.offsetMin = new Vector2(4f, 4f);
+        controlsPanelRect.offsetMax = new Vector2(-4f, -4f);
+        var controlsBack = controlsPanelRect.gameObject.AddComponent<Image>();
+        controlsBack.color = PanelColor;
+        controlsBack.raycastTarget = true;
+        controlsPanel = controlsPanelRect.gameObject;
+
+        controlsTitleText = CreateText("ControlsTitle", controlsPanelRect, font, 34, Amber,
+            TextAnchor.MiddleLeft, new Vector2(90f, -24f), new Vector2(1100f, 50f));
+        controlsBodyText = CreateText("ControlsBody", controlsPanelRect, font, 26, Color.white,
+            TextAnchor.UpperLeft, new Vector2(90f, -92f), new Vector2(1100f, 160f));
+        controlsBodyText.horizontalOverflow = HorizontalWrapMode.Wrap;
+        controlsBodyText.verticalOverflow = VerticalWrapMode.Overflow;
+        controlsBodyText.lineSpacing = 1.0f;
+        controlsHintText = CreateText("ControlsHint", controlsPanelRect, font, 18, Muted,
+            TextAnchor.MiddleLeft, new Vector2(90f, -258f), new Vector2(1100f, 26f));
+        controlsTitleText.text = LanguageManager.Upper(LanguageManager.Get("controls_title"));
+        controlsBodyText.text = LanguageManager.Upper(LanguageManager.Get("controls_text"));
+        controlsHintText.text = LanguageManager.Upper(LanguageManager.Get("intro_hint"));
+        controlsPanel.SetActive(false);
 
         canvasObject.SetActive(false);
     }

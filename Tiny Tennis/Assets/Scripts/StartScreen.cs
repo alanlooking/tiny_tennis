@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 /// <summary>
 /// Стартовый экран: огромный TINY TENNIS гуляет из стороны в сторону,
-/// снизу мигает «нажмите SPACE». По нажатию — плавное затемнение и главное меню.
+/// снизу мигает «нажмите любую кнопку». По любому нажатию — плавное затемнение и главное меню.
 /// </summary>
 public class StartScreen : MonoBehaviour
 {
@@ -50,7 +50,7 @@ public class StartScreen : MonoBehaviour
             prompt.color = color;
         }
 
-        if (!started && (Input.GetKeyDown(KeyCode.Space) || Input.GetKeyDown(KeyCode.Return)))
+        if (!started && Input.anyKeyDown)
             Begin();
     }
 

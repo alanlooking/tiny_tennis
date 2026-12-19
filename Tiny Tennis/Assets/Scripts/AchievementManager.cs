@@ -122,8 +122,23 @@ public class AchievementManager : MonoBehaviour
         PlayerPrefs.Save();
         notificationQueue.Enqueue(id);
         AchievementUnlocked?.Invoke(id);
+        if (SteamManager.Instance != null)
+            SteamManager.Instance.UnlockAchievement(id);
         Debug.Log("[Achievement] Получено: " + id);
         return true;
+    }
+
+    /// <summary>
+    /// Переносит достижение из Steam в локальное состояние без уведомления
+    /// и без повторной отправки в Steam.
+    /// </summary>
+    public void ImportUnlockedFromSteam(string id)
+    {
+        if (string.IsNullOrEmpty(id) || IsUnlocked(id)) return;
+
+        PlayerPrefs.SetInt(GetUnlockPrefsKey(id), 1);
+        PlayerPrefs.Save();
+        Debug.Log("[Achievement] Импортировано из Steam: " + id);
     }
 
     public static string GetUnlockPrefsKey(string id)

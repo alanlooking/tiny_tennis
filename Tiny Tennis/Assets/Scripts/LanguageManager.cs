@@ -62,9 +62,9 @@ public class LanguageManager : MonoBehaviour
                 case "exit": return "Выход";
                 case "singleplayer": return "Одиночная игра";
                 case "multiplayer": return "Мультиплеер";
-                case "story": return "Сюжет";
+                case "story": return "История";
                 case "tournament": return "Турнир";
-                case "versus": return "Версус";
+                case "versus": return "Противостояние";
                 case "new_game": return "Новая игра";
                 case "select_level": return "Выбор уровня";
                 case "select_character": return "Выбрать персонажа";
@@ -88,7 +88,7 @@ public class LanguageManager : MonoBehaviour
                 case "serve_player": return "Подача: вы";
                 case "serve_bot": return "Подача: соперник";
                 case "rally": return "Ударов в розыгрыше: ";
-                case "press_space": return "Нажмите SPACE, чтобы продолжить";
+                case "press_any_key": return "Нажмите любую кнопку, чтобы продолжить";
                 case "pause": return "Пауза";
                 case "resume": return "Продолжить";
                 case "restart": return "Заново";
@@ -159,7 +159,7 @@ public class LanguageManager : MonoBehaviour
             case "serve_player": return "Serve: you";
             case "serve_bot": return "Serve: opponent";
             case "rally": return "Hits in rally: ";
-            case "press_space": return "Press SPACE to continue";
+            case "press_any_key": return "Press any button to continue";
             case "pause": return "Paused";
             case "resume": return "Resume";
             case "restart": return "Restart";

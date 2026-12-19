@@ -11,7 +11,7 @@ using UnityEngine.Audio;
 ///     (или на отдельный менеджер, который всегда активен).
 ///   - НЕ вешай на саму панель Settings — иначе Start() сработает только
 ///     при первом открытии панели.
-///   - В Инспекторе назначь ссылки на Slider/Toggle/Dropdown из панели Settings.
+///   - В Инспекторе назначь ссылки на Slider/Toggle/Button из панели Settings.
 /// </summary>
 public class SettingsManager : MonoBehaviour
 {
@@ -33,8 +33,8 @@ public class SettingsManager : MonoBehaviour
     [SerializeField] private Slider musicVolumeSlider;
     [SerializeField] private Slider soundsVolumeSlider;
     [SerializeField] private Toggle fullscreenToggle;
-    [SerializeField] private Dropdown languageDropdown;
-    [SerializeField] private Dropdown resolutionDropdown;
+    [SerializeField] private Button[] languageButtons;
+    [SerializeField] private Button[] resolutionButtons;
 
     [Header("Значения по умолчанию")]
     [SerializeField] private float defaultVolume = 0.8f;
@@ -61,10 +61,29 @@ public class SettingsManager : MonoBehaviour
             soundsVolumeSlider.onValueChanged.AddListener(SetSoundsVolume);
         if (fullscreenToggle != null)
             fullscreenToggle.onValueChanged.AddListener(SetFullscreen);
-        if (languageDropdown != null)
-            languageDropdown.onValueChanged.AddListener(SetLanguage);
-        if (resolutionDropdown != null)
-            resolutionDropdown.onValueChanged.AddListener(SetResolution);
+
+        if (languageButtons != null)
+        {
+            for (int i = 0; i < languageButtons.Length; i++)
+            {
+                if (languageButtons[i] == null) continue;
+                int index = i;
+                languageButtons[i].onClick.AddListener(() => SetLanguage(index));
+            }
+        }
+
+        if (resolutionButtons != null)
+        {
+            for (int i = 0; i < resolutionButtons.Length; i++)
+            {
+                if (resolutionButtons[i] == null) continue;
+                int index = i;
+                resolutionButtons[i].onClick.AddListener(() => SetResolution(index));
+            }
+        }
+
+        RefreshResolutionButtons();
+        RefreshLanguageButtons();
     }
 
     // ===== Публичные методы (можно вешать на UI напрямую) =====
@@ -100,6 +119,7 @@ public class SettingsManager : MonoBehaviour
         PlayerPrefs.SetInt(KEY_RESOLUTION, ResolutionIndex);
 
         ApplyResolution(ResolutionIndex, Screen.fullScreen);
+        RefreshResolutionButtons();
 
         Vector2Int size = Resolutions[ResolutionIndex];
         Debug.Log($"[Settings] Разрешение: {size.x}x{size.y}");
@@ -111,6 +131,7 @@ public class SettingsManager : MonoBehaviour
 
         // Реально переключаем язык интерфейса
         if (LanguageManager.Instance != null) LanguageManager.Instance.SetLanguage(index);
+        RefreshLanguageButtons();
 
         Debug.Log($"[Settings] Выбран язык: индекс {index}");
     }
@@ -129,30 +150,16 @@ public class SettingsManager : MonoBehaviour
         float music = PlayerPrefs.GetFloat(KEY_MUSIC, defaultVolume);
         float sounds = PlayerPrefs.GetFloat(KEY_SOUNDS, defaultVolume);
         bool fullscreen = PlayerPrefs.GetInt(KEY_FULLSCREEN, defaultFullscreen ? 1 : 0) == 1;
-        int language = PlayerPrefs.GetInt(KEY_LANGUAGE, defaultLanguageIndex);
         ResolutionIndex = Mathf.Clamp(PlayerPrefs.GetInt(KEY_RESOLUTION, defaultResolutionIndex), 0, Resolutions.Length - 1);
 
         if (musicVolumeSlider != null) musicVolumeSlider.value = music;
         if (soundsVolumeSlider != null) soundsVolumeSlider.value = sounds;
         if (fullscreenToggle != null) fullscreenToggle.isOn = fullscreen;
 
-        if (languageDropdown != null)
-        {
-            languageDropdown.value = language;
-            // Панель настроек на старте выключена, и Dropdown не перерисовывает
-            // подпись сам — обновляем вручную
-            languageDropdown.RefreshShownValue();
-        }
-
-        if (resolutionDropdown != null)
-        {
-            resolutionDropdown.value = ResolutionIndex;
-            resolutionDropdown.RefreshShownValue();
-        }
-
         Screen.fullScreen = fullscreen;
 
         ApplyResolution(ResolutionIndex, fullscreen);
+        RefreshResolutionButtons();
 
         if (audioMixer != null)
         {
@@ -167,6 +174,42 @@ public class SettingsManager : MonoBehaviour
     private void OnDestroy()
     {
         PlayerPrefs.Save();
+    }
+
+    /// <summary>Подсвечивает выбранное разрешение полоской под кнопкой.</summary>
+    private void RefreshResolutionButtons()
+    {
+        if (resolutionButtons == null) return;
+
+        for (int i = 0; i < resolutionButtons.Length; i++)
+        {
+            Button button = resolutionButtons[i];
+            if (button == null) continue;
+
+            Transform marker = button.transform.Find("SelectedLine");
+            if (marker != null)
+                marker.gameObject.SetActive(i == ResolutionIndex);
+        }
+    }
+
+    /// <summary>Подсвечивает выбранный язык полоской под кнопкой.</summary>
+    private void RefreshLanguageButtons()
+    {
+        if (languageButtons == null) return;
+
+        int currentLanguage = LanguageManager.Instance != null
+            ? (int)LanguageManager.Instance.Current
+            : PlayerPrefs.GetInt(KEY_LANGUAGE, defaultLanguageIndex);
+
+        for (int i = 0; i < languageButtons.Length; i++)
+        {
+            Button button = languageButtons[i];
+            if (button == null) continue;
+
+            Transform marker = button.transform.Find("SelectedLine");
+            if (marker != null)
+                marker.gameObject.SetActive(i == currentLanguage);
+        }
     }
 
     // ===== Утилита: 0..1 -> dB =====

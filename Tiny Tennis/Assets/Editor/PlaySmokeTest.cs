@@ -17,10 +17,12 @@ using UnityEngine.UI;
 ///
 /// Скрипт входит в Play Mode, жмёт кнопки меню программно и проверяет:
 ///   1. главное меню показано, HUD скрыт;
-///   2. навигация Start Game → Singleplayer → Tournament → выбор персонажа работает;
-///   3. выбор персонажа стартует матч, меню скрывается, скины применены;
-///   4. игрок получил north-клипы, бот — south;
-///   5. возврат в меню останавливает матч.
+///   2. стартовое меню: История и Противостояние вместо Singleplayer/Multiplayer;
+///   3. настройки: кнопки разрешения и языка, слайдеры и тумблер из спрайтов buttons, белый текст;
+///   4. выбор персонажа стартует матч, меню скрывается, скины применены;
+///   5. игрок получил north-клипы, бот — south;
+///   6. окно обучения управлению и звуки интерфейса созданы;
+///   7. возврат в меню останавливает матч.
 /// </summary>
 [InitializeOnLoad]
 public static class PlaySmokeTest
@@ -153,6 +155,13 @@ public static class PlaySmokeTest
         Check(MainMenuManager.Instance != null, "MainMenuManager.Instance есть");
         Check(GameManager.Instance != null, "GameManager.Instance есть");
 
+        SteamManager steam = SteamManager.Instance;
+        Check(steam != null, "SteamManager создан");
+        Check(steam != null && steam.InitAttempted, "Инициализация Steam была запущена");
+        Check(steam != null && steam.InitResultCode >= 0,
+            "steam_api64.dll загружен (код инициализации: " +
+            (steam != null ? steam.InitResultCode : -1) + ")");
+
         GameObject menu = FindAny("MainMenu");
         GameObject hud = FindAny("GameplayHUD");
         GameObject root = FindAny("MainMenuRoot");
@@ -175,6 +184,16 @@ public static class PlaySmokeTest
             Check(titleObject != null && titleObject.GetComponent<Text>().fontSize >= 180,
                 "Заголовок стартового экрана крупный");
 
+            int startNotUpper = 0;
+            bool anyButtonPrompt = false;
+            foreach (Text text in startScreen.GetComponentsInChildren<Text>(true))
+            {
+                if (!string.IsNullOrEmpty(text.text) && text.text != text.text.ToUpperInvariant()) startNotUpper++;
+                if (text.text.Contains("КНОПКУ") || text.text.Contains("BUTTON")) anyButtonPrompt = true;
+            }
+            Check(startNotUpper == 0, "Стартовый экран: весь текст в верхнем регистре");
+            Check(anyButtonPrompt, "Стартовый экран: «Нажмите любую кнопку»");
+
             startScreen.Begin();
             waitUntilTime = (float)EditorApplication.timeSinceStartup + 2.5f;
         }
@@ -182,6 +201,27 @@ public static class PlaySmokeTest
         CheckButtonStructure("Button \"Start Game\"");
         CheckButtonStructure("Button \"Exit\"");
         CheckButtonStructure("Button \"Confirm Selection\"");
+
+        GameObject startGamePanel = FindAny("StartGamePanel");
+        bool hasStoryButton = false, hasVersusButton = false;
+        bool hasSingleplayerButton = false, hasMultiplayerButton = false;
+        if (startGamePanel != null)
+        {
+            foreach (Button button in startGamePanel.GetComponentsInChildren<Button>(true))
+            {
+                switch (button.gameObject.name)
+                {
+                    case "Button \"Story\"": hasStoryButton = true; break;
+                    case "Button \"Versus\"": hasVersusButton = true; break;
+                    case "Button \"Singleplayer\"": hasSingleplayerButton = true; break;
+                    case "Button \"Multiplayer\"": hasMultiplayerButton = true; break;
+                }
+            }
+        }
+        Check(startGamePanel != null && hasStoryButton, "После Start Game есть История");
+        Check(startGamePanel != null && hasVersusButton, "После Start Game есть Противостояние");
+        Check(!hasSingleplayerButton && !hasMultiplayerButton,
+            "Кнопок Singleplayer/Multiplayer после Start Game нет");
 
         GameObject multiplayerPanel = FindAny("MultiplayerPanel");
         bool multiplayerHasTournament = false;
@@ -192,6 +232,24 @@ public static class PlaySmokeTest
                     multiplayerHasTournament = true;
         }
         Check(!multiplayerHasTournament, "В мультиплеере нет кнопки «Турнир»");
+
+        Check(UISoundManager.Instance != null, "UISoundManager создан");
+        Check(Resources.Load<AudioClip>("Audio/UI/ui_hover") != null &&
+              Resources.Load<AudioClip>("Audio/UI/ui_click") != null,
+            "Звуки наведения и нажатия загружены");
+        GameObject startButtonObject = FindAny("Button \"Start Game\"");
+        Check(startButtonObject != null && startButtonObject.GetComponent<MenuButtonSound>() != null,
+            "Звук интерфейса навешен на кнопки");
+
+        Check(FindAny("ControlsPanel") != null && FindAny("ControlsTitle") != null &&
+              FindAny("ControlsBody") != null,
+            "Окно обучения управлению создано");
+        Text controlsBody = FindAny("ControlsBody") != null
+            ? FindAny("ControlsBody").GetComponent<Text>()
+            : null;
+        Check(controlsBody != null &&
+              controlsBody.text == LanguageManager.Upper(LanguageManager.Get("controls_text")),
+            "Текст окна обучения задан и в верхнем регистре");
 
         Capture("menu_main");
     }
@@ -240,25 +298,188 @@ public static class PlaySmokeTest
         var settings = UnityEngine.Object.FindFirstObjectByType<SettingsManager>();
         Check(settings != null, "SettingsManager найден");
 
-        GameObject resolutionObject = FindAny("Dropdown \"Resolution\"");
-        var resolutionDropdown = resolutionObject != null ? resolutionObject.GetComponent<Dropdown>() : null;
-        Check(resolutionDropdown != null, "Дропдаун разрешения найден");
-        Check(resolutionDropdown != null && resolutionDropdown.options.Count == SettingsManager.Resolutions.Length,
-            "Разрешений в списке: " + (resolutionDropdown != null ? resolutionDropdown.options.Count : 0));
+        GameObject settingsPanel = FindAny("SettingsPanel");
+        Check(FindAny("Dropdown \"Resolution\"") == null, "Дропдаун разрешения удалён");
+        Check(FindAny("Dropdown \"Language\"") == null, "Дропдаун языка удалён");
 
-        if (resolutionDropdown != null)
+        // --- Настройки используют спрайты из buttons
+        Button[] resolutionButtons = settingsPanel != null
+            ? settingsPanel.GetComponentsInChildren<Button>(true)
+                .Where(b => b.gameObject.name.StartsWith("TT_Resolution_", StringComparison.Ordinal))
+                .ToArray()
+            : new Button[0];
+        Check(resolutionButtons.Length == SettingsManager.Resolutions.Length,
+            "Кнопок разрешения: " + resolutionButtons.Length);
+
+        Button[] languageButtons = settingsPanel != null
+            ? settingsPanel.GetComponentsInChildren<Button>(true)
+                .Where(b => b.gameObject.name.StartsWith("TT_Language_", StringComparison.Ordinal))
+                .ToArray()
+            : new Button[0];
+        Check(languageButtons.Length == 2, "Кнопок языка: " + languageButtons.Length);
+
+        if (settingsPanel != null)
         {
-            string[] expected = { "1920 × 1080", "1280 × 720", "1024 × 768", "1280 × 1024", "800 × 600" };
-            for (int i = 0; i < expected.Length && i < resolutionDropdown.options.Count; i++)
-                Check(resolutionDropdown.options[i].text == expected[i],
-                    "Пункт " + i + ": " + resolutionDropdown.options[i].text);
+            bool russian = LanguageManager.Instance == null ||
+                           LanguageManager.Instance.Current == LanguageManager.Language.Russian;
+            string suffix = russian ? "_ru" : "_en";
+            string[] resolutionKeys =
+            {
+                "1920x1080", "1280x720", "1024x768", "1280x1024", "800x600"
+            };
+            bool hasAllResolutionSprites = true;
+            foreach (string key in resolutionKeys)
+            {
+                bool found = false;
+                foreach (Button button in resolutionButtons)
+                {
+                    RawImage raw = button.GetComponent<RawImage>();
+                    if (raw != null && raw.texture != null &&
+                        raw.texture.name.EndsWith("btn_res_" + key + suffix, StringComparison.Ordinal))
+                    {
+                        found = true;
+                        break;
+                    }
+                }
+                if (!found) hasAllResolutionSprites = false;
+            }
+            Check(hasAllResolutionSprites, "Все кнопки разрешения берут спрайты из buttons");
+
+            string[] languageKeys = { "language_ru", "language_en" };
+            for (int i = 0; i < languageKeys.Length; i++)
+            {
+                Button languageButton = languageButtons.FirstOrDefault(b =>
+                    b.gameObject.name == "TT_Language_" + i);
+                RawImage raw = languageButton != null
+                    ? languageButton.GetComponent<RawImage>()
+                    : null;
+                Check(raw != null && raw.texture != null &&
+                      raw.texture.name.EndsWith("btn_" + languageKeys[i] + suffix, StringComparison.Ordinal),
+                    "Кнопка языка " + i + " использует спрайт из buttons");
+            }
+
+            int currentLanguage = LanguageManager.Instance != null
+                ? (int)LanguageManager.Instance.Current
+                : PlayerPrefs.GetInt("Settings_Language", 0);
+            bool languageMarkersOk = languageButtons.Length == 2;
+            foreach (Button languageButton in languageButtons)
+            {
+                Transform marker = languageButton.transform.Find("SelectedLine");
+                int index = languageButton.gameObject.name == "TT_Language_0" ? 0 : 1;
+                if (marker == null || marker.gameObject.activeSelf != (index == currentLanguage))
+                    languageMarkersOk = false;
+            }
+            Check(languageMarkersOk, "Подсвечен текущий язык");
+
+            Slider[] sliders = settingsPanel.GetComponentsInChildren<Slider>(true);
+            Check(sliders.Length == 2, "Слайдеров настроек: " + sliders.Length);
+            foreach (Slider slider in sliders)
+            {
+                Image backgroundImage = slider.transform.Find("Background")?.GetComponent<Image>();
+                Image fillImage = slider.fillRect != null ? slider.fillRect.GetComponent<Image>() : null;
+                Image handleImage = slider.handleRect != null ? slider.handleRect.GetComponent<Image>() : null;
+                Check(backgroundImage != null && backgroundImage.sprite != null &&
+                      backgroundImage.sprite.name == "slider_track",
+                    "Дорожка слайдера из buttons");
+                Check(fillImage != null && fillImage.sprite != null &&
+                      fillImage.sprite.name == "slider_track",
+                    "Заполнение слайдера из buttons");
+                Check(handleImage != null && handleImage.sprite != null &&
+                      handleImage.sprite.name == "slider_handle",
+                    "Ползунок слайдера из buttons");
+            }
+
+            Transform fullscreenTransform = settingsPanel.transform.Find("Toggle \"Fullscreen\"");
+            Toggle fullscreen = fullscreenTransform != null
+                ? fullscreenTransform.GetComponent<Toggle>()
+                : null;
+            Image toggleBackground = fullscreen != null ? fullscreen.targetGraphic as Image : null;
+            Image toggleCheckmark = fullscreen != null ? fullscreen.graphic as Image : null;
+            Check(toggleBackground != null && toggleBackground.sprite != null &&
+                  toggleBackground.sprite.name == "toggle_off",
+                "Тумблер fullscreen использует пустой чекбокс из buttons");
+            Check(toggleCheckmark != null && toggleCheckmark.sprite != null &&
+                  toggleCheckmark.sprite.name == "toggle_on",
+                "Тумблер fullscreen использует чекбокс с крестиком из buttons");
+
+            Text[] settingsTexts = settingsPanel.GetComponentsInChildren<Text>(true);
+            int notWhite = 0, notUpper = 0;
+            foreach (Text text in settingsTexts)
+            {
+                if (text.color.r < 0.95f || text.color.g < 0.95f || text.color.b < 0.95f) notWhite++;
+                if (!string.IsNullOrEmpty(text.text) && text.text != text.text.ToUpperInvariant()) notUpper++;
+            }
+            Check(settingsTexts.Length > 0 && notWhite == 0,
+                "Весь текст настроек белый, исключений: " + notWhite);
+            Check(notUpper == 0, "Весь текст настроек в верхнем регистре, исключений: " + notUpper);
+
+            Image settingsBackground = settingsPanel.GetComponent<Image>();
+            Check(settingsBackground != null && settingsBackground.color.r < 0.2f &&
+                  settingsBackground.color.g < 0.2f && settingsBackground.color.b < 0.2f &&
+                  settingsBackground.color.a > 0.5f,
+                "Фон настроек затемнён для белого текста");
         }
 
-        if (settings != null)
+        // --- Клик по кнопке действительно меняет разрешение и подсветку
+        if (settings != null && resolutionButtons.Length > 0)
         {
-            settings.SetResolution(3);
-            Check(settings.ResolutionIndex == 3, "Применение разрешения 1280×1024 запоминается");
-            settings.SetResolution(0);
+            int original = settings.ResolutionIndex;
+            int target = (original + 1) % SettingsManager.Resolutions.Length;
+            Button targetButton = resolutionButtons.FirstOrDefault(b =>
+                b.gameObject.name.StartsWith($"TT_Resolution_{target}_", StringComparison.Ordinal));
+            Button originalButton = resolutionButtons.FirstOrDefault(b =>
+                b.gameObject.name.StartsWith($"TT_Resolution_{original}_", StringComparison.Ordinal));
+            Check(targetButton != null && originalButton != null,
+                "Кнопки разрешения привязаны к индексам");
+
+            if (targetButton != null)
+            {
+                targetButton.onClick.Invoke();
+                Check(settings.ResolutionIndex == target, "Кнопка разрешения применяет индекс " + target);
+                Transform marker = targetButton.transform.Find("SelectedLine");
+                Check(marker != null && marker.gameObject.activeSelf,
+                    "Выбранное разрешение подсвечено");
+            }
+
+            if (originalButton != null)
+            {
+                originalButton.onClick.Invoke();
+                Check(settings.ResolutionIndex == original, "Разрешение возвращено");
+            }
+        }
+
+        // --- Кнопки языка действительно переключают язык и подсветку
+        if (settings != null && languageButtons.Length == 2 &&
+            LanguageManager.Instance != null)
+        {
+            LanguageManager manager = LanguageManager.Instance;
+            int originalLanguage = (int)manager.Current;
+            int targetLanguage = 1 - originalLanguage;
+            Button targetButton = languageButtons.FirstOrDefault(b =>
+                b.gameObject.name == "TT_Language_" + targetLanguage);
+            Button originalButton = languageButtons.FirstOrDefault(b =>
+                b.gameObject.name == "TT_Language_" + originalLanguage);
+            Check(targetButton != null && originalButton != null,
+                "Кнопки языка привязаны к индексам");
+
+            if (targetButton != null)
+            {
+                targetButton.onClick.Invoke();
+                Check((int)manager.Current == targetLanguage,
+                    "Кнопка языка переключает язык");
+                Transform marker = targetButton.transform.Find("SelectedLine");
+                Check(marker != null && marker.gameObject.activeSelf,
+                    "Выбранный язык подсвечен");
+                Check(LocalizedText.Compose("start_game", "") ==
+                      (targetLanguage == 1 ? "Start Game" : "Начать игру"),
+                    "Текст интерфейса сменил язык");
+            }
+
+            if (originalButton != null)
+            {
+                originalButton.onClick.Invoke();
+                Check((int)manager.Current == originalLanguage, "Язык возвращён");
+            }
         }
 
         Capture("settings");
@@ -517,6 +738,16 @@ public static class PlaySmokeTest
         Check(ball != null && ball.SuperCharge == 0, "Заряд на старте матча пуст");
         Check(ball != null && ball.BotCharge == 0 && !ball.IsBotSuperReady, "Заряд суперудара бота с нуля");
 
+        SpriteRenderer ballRenderer = ball != null ? ball.GetComponent<SpriteRenderer>() : null;
+        Sprite ballSprite = ballRenderer != null ? ballRenderer.sprite : null;
+        Check(ballSprite != null && ballSprite.name == "BallPixel",
+            "Мяч использует пиксельный спрайт BallPixel");
+        Check(ballSprite != null && ballSprite.texture.filterMode == FilterMode.Point,
+            "Спрайт мяча без сглаживания (Point)");
+        Check(ballSprite != null && Mathf.Approximately(ballSprite.pixelsPerUnit, 16f),
+            "Масштаб пиксельного мяча: " +
+            (ballSprite != null ? ballSprite.pixelsPerUnit.ToString("F1") : "?"));
+
         // Полоска стала компактной (как healthbar)
         GameObject bar = FindAny("SuperBar");
         if (bar != null)
@@ -614,9 +845,15 @@ public static class PlaySmokeTest
 
         MainMenuManager menu = MainMenuManager.Instance;
         menu.OpenStartGame();
-        menu.OpenSingleplayer();
-        menu.OpenVersusSP();
-        menu.OpenCharacterSelectSPVersus();
+        GameObject startGamePanel = FindAny("StartGamePanel");
+        Button versusButton = startGamePanel != null
+            ? startGamePanel.GetComponentsInChildren<Button>(true)
+                .FirstOrDefault(b => b.gameObject.name == "Button \"Versus\"")
+            : null;
+        Check(versusButton != null, "В Start Game есть кнопка Противостояние");
+        if (versusButton != null) versusButton.onClick.Invoke();
+        Check(FindAny("CharacterSelectPanel").activeSelf,
+            "Кнопка Противостояние открывает выбор персонажа");
 
         GameObject grid = FindAny("Grid");
         Button[] buttons = grid.GetComponentsInChildren<Button>(false); // только активные

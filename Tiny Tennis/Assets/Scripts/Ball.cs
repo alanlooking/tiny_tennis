@@ -102,6 +102,11 @@ public class Ball : MonoBehaviour
     {
         rb = GetComponent<Rigidbody2D>();
         spriteRenderer = GetComponent<SpriteRenderer>();
+        if (spriteRenderer != null)
+        {
+            Sprite pixelBall = Resources.Load<Sprite>("BallPixel");
+            if (pixelBall != null) spriteRenderer.sprite = pixelBall;
+        }
         bot = FindFirstObjectByType<BotController>();
     }
 

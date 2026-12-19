@@ -225,7 +225,7 @@ public class MainMenuManager : MonoBehaviour
 
     public void OpenPlaceholder(string key)
     {
-        if (placeholderText != null) placeholderText.text = LanguageManager.Get(key);
+        if (placeholderText != null) placeholderText.text = LanguageManager.Upper(LanguageManager.Get(key));
         PushAndShow(placeholderPanel);
     }
 
