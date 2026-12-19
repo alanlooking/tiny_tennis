@@ -20,6 +20,7 @@ public class GameManager : MonoBehaviour
     public CharacterSkin PlayerSkin { get; private set; }
     public CharacterSkin BotSkin { get; private set; }
     public Difficulty MatchDifficulty { get; private set; } = Difficulty.Medium;
+    public GameMode CurrentMode { get; private set; } = GameMode.SingleplayerVersus;
 
     [Header("Счёт")]
     public int playerScore = 0;
@@ -105,16 +106,18 @@ public class GameManager : MonoBehaviour
     /// </summary>
     public void StartMatch(CharacterSkin playerSkin, CharacterSkin botSkin)
     {
-        StartMatch(playerSkin, botSkin, Difficulty.Medium);
+        StartMatch(playerSkin, botSkin, Difficulty.Medium, GameMode.SingleplayerVersus);
     }
 
-    public void StartMatch(CharacterSkin playerSkin, CharacterSkin botSkin, Difficulty difficulty)
+    public void StartMatch(CharacterSkin playerSkin, CharacterSkin botSkin, Difficulty difficulty,
+        GameMode mode = GameMode.SingleplayerVersus)
     {
         ResolveAnimators();
 
         PlayerSkin = playerSkin;
         BotSkin = botSkin;
         MatchDifficulty = difficulty;
+        CurrentMode = mode;
 
         SkinApplier.Apply(playerAnimator, baseController, playerSkin, south: false);
         SkinApplier.Apply(botAnimator, baseController, botSkin, south: true);
@@ -201,7 +204,7 @@ public class GameManager : MonoBehaviour
         CharacterSkin player = PlayerSkin;
         CharacterSkin opponent = BotSkin;
         Difficulty difficulty = MatchDifficulty;
-        StartMatch(player, opponent, difficulty);
+        StartMatch(player, opponent, difficulty, CurrentMode);
         return true;
     }
 

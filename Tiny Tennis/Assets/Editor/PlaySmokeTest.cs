@@ -250,6 +250,14 @@ public static class PlaySmokeTest
         Check(controlsBody != null &&
               controlsBody.text == LanguageManager.Upper(LanguageManager.Get("controls_text")),
             "Текст окна обучения задан и в верхнем регистре");
+        Check(MatchIntroManager.ShouldShowControls(GameMode.Story, 0),
+            "Обучение: показывается на первом уровне истории");
+        Check(!MatchIntroManager.ShouldShowControls(GameMode.Story, 1),
+            "Обучение: не показывается на следующих уровнях истории");
+        Check(MatchIntroManager.ShouldShowControls(GameMode.SingleplayerVersus, 5),
+            "Обучение: показывается каждый раз в Противостоянии");
+        Check(!MatchIntroManager.ShouldShowControls(GameMode.SingleplayerTournament, 0),
+            "Обучение: не показывается в турнире");
 
         Capture("menu_main");
     }
@@ -706,6 +714,25 @@ public static class PlaySmokeTest
             Check(scoreObject != null && scoreObject.GetComponent<Outline>() != null,
                 "У счёта есть обводка");
 
+            Text scoreLabel = scoreObject != null ? scoreObject.GetComponent<Text>() : null;
+            Check(scoreLabel != null && scoreLabel.alignment == TextAnchor.MiddleCenter &&
+                  ((RectTransform)scoreObject.transform).rect.width <= 340f,
+                "Счёт выровнен по центру окна");
+
+            GameObject scoreWindow = FindAny("ScoreWindow");
+            Check(scoreWindow != null, "У счёта есть окно");
+            if (scoreWindow != null)
+            {
+                Transform scorePanel = scoreWindow.transform.Find("Panel");
+                Image scoreFill = scorePanel != null ? scorePanel.GetComponent<Image>() : null;
+                Check(scoreFill != null && scoreFill.color.a > 0.4f && scoreFill.color.a < 0.95f,
+                    "Фон окна счёта слегка прозрачный: " +
+                    (scoreFill != null ? scoreFill.color.a.ToString("F2") : "?"));
+                if (scoreObject != null)
+                    Check(scoreWindow.transform.GetSiblingIndex() < scoreObject.transform.GetSiblingIndex(),
+                        "Окно счёта нарисовано под текстом");
+            }
+
             // Тексты справа не должны налезать друг на друга
             Rect scoreRect = ScreenRectOf(hudObject.transform, "ScoreText");
             Rect rallyRect = ScreenRectOf(hudObject.transform, "RallyText");
@@ -713,6 +740,17 @@ public static class PlaySmokeTest
 
             Check(!scoreRect.Overlaps(rallyRect), "Счёт и счётчик ударов не пересекаются");
             Check(!rallyRect.Overlaps(serveRect), "Счётчик ударов и подача не пересекаются");
+
+            Transform rallyLabelTransform = hudObject.transform.Find("RallyText");
+            Text rallyLabel = rallyLabelTransform != null ? rallyLabelTransform.GetComponent<Text>() : null;
+            Transform serveTransform = hudObject.transform.Find("TT_ServeText");
+            Text serveLabel = serveTransform != null ? serveTransform.GetComponent<Text>() : null;
+            Check(rallyLabel != null && rallyLabel.alignment == TextAnchor.MiddleCenter &&
+                  ((RectTransform)rallyLabel.transform).rect.width <= 340f,
+                "Серия ударов выровнена по центру окна");
+            Check(serveLabel != null && serveLabel.alignment == TextAnchor.MiddleCenter &&
+                  ((RectTransform)serveLabel.transform).rect.width <= 340f,
+                "Подача выровнена по центру окна");
 
             // У счётчика ударов не должно быть лишней старой тени — иначе текст «съезжает»
             Transform rallyTransform = hudObject.transform.Find("RallyText");
@@ -776,6 +814,30 @@ public static class PlaySmokeTest
                 Check(dimImage != null && Mathf.Abs(dimImage.color.a - 0.65f) < 0.02f,
                     "Затемнение паузы: " + (dimImage != null ? dimImage.color.a.ToString("F2") : "?"));
 
+                GameObject pauseControlsWindow = FindAny("PauseControlsWindow");
+                Check(pauseControlsWindow != null, "Схема управления в паузе помещена в окно");
+                if (pauseControlsWindow != null)
+                {
+                    Transform controlsPanel = pauseControlsWindow.transform.Find("Panel");
+                    Image controlsFill = controlsPanel != null ? controlsPanel.GetComponent<Image>() : null;
+                    Check(controlsFill != null && controlsFill.color.a > 0.5f,
+                        "У окна управления в паузе есть фон");
+                }
+                Check(FindAny("PauseControlsTitle") != null && FindAny("PauseControlsText") != null,
+                    "Заголовок и текст управления в паузе на месте");
+                Text pauseControlsTitle = FindAny("PauseControlsTitle") != null
+                    ? FindAny("PauseControlsTitle").GetComponent<Text>()
+                    : null;
+                Text pauseControlsText = FindAny("PauseControlsText") != null
+                    ? FindAny("PauseControlsText").GetComponent<Text>()
+                    : null;
+                Check(pauseControlsTitle != null &&
+                      pauseControlsTitle.alignment == TextAnchor.MiddleCenter,
+                    "Заголовок управления в паузе выровнен по центру");
+                Check(pauseControlsText != null &&
+                      pauseControlsText.alignment == TextAnchor.MiddleCenter,
+                    "Схема управления в паузе выровнена по центру");
+
                 int pauseNotUpper = 0;
                 foreach (Text text in pauseCanvas.GetComponentsInChildren<Text>(true))
                     if (!string.IsNullOrEmpty(text.text) && text.text != text.text.ToUpperInvariant()) pauseNotUpper++;
@@ -834,6 +896,8 @@ public static class PlaySmokeTest
 
         GameManager game = GameManager.Instance;
         Check(game != null && !game.MatchStarted, "Матч завершён при 11 очках");
+        Check(game != null && game.CurrentMode == GameMode.SingleplayerTournament,
+            "Режим матча — турнир");
         Check(FindAny("MainMenu").activeSelf, "Меню вернулось автоматически");
         Check(!FindAny("GameplayHUD").activeSelf, "HUD снова скрыт");
     }
@@ -942,6 +1006,8 @@ public static class PlaySmokeTest
 
         GameManager game = GameManager.Instance;
         Check(game != null && game.MatchStarted, "Второй матч стартовал");
+        Check(game != null && game.CurrentMode == GameMode.SingleplayerVersus,
+            "Режим матча — Противостояние");
         Check(game != null && game.PlayerSkin == selectedPlayer, "В матч взят выбранный игрок");
         Check(game != null && game.BotSkin == selectedComputer, "В матч взят выбранный компьютер");
 
@@ -1036,6 +1102,7 @@ public static class PlaySmokeTest
             "История: на корте выбранный персонаж истории");
 
         Check(GameManager.Instance != null && GameManager.Instance.MatchStarted, "История: матч уровня 0 начался");
+        Check(GameManager.Instance.CurrentMode == GameMode.Story, "Режим матча — История");
         Check(story.Active && story.CurrentLevel == 0, "История: играем уровень 0");
         Check(story.Difficulty == Difficulty.Hard, "История: 1-й уровень идёт на тяжёлой сложности");
         Check(GameManager.Instance.BotSkin == story.GetOpponent(0), "История: соперник уровня 0 на корте");

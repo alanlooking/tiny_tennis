@@ -1008,19 +1008,28 @@ public static class MenuSetup
         score = hudObject.transform.Find("ScoreText");
         rally = hudObject.transform.Find("RallyText");
 
+        // Окно для счёта, серии ударов и подачи в правом верхнем углу.
+        RectTransform scoreWindow = CreateWindow(hudObject.transform, "ScoreWindow",
+            new Vector2(360f, 250f),
+            new Color(0.075f, 0.082f, 0.12f, 0.78f),
+            new Color(0.96f, 0.92f, 0.82f, 0.9f));
+        Anchor(scoreWindow, new Vector2(1f, 1f), new Vector2(1f, 1f),
+            new Vector2(-10f, -10f), new Vector2(360f, 250f));
+        scoreWindow.SetAsFirstSibling();
+
         // --- счёт и прочий UI справа, белым с чёрной обводкой
         if (score != null)
         {
             Text scoreText = score.GetComponent<Text>();
             scoreText.fontSize = 96;
-            scoreText.alignment = TextAnchor.MiddleRight;
+            scoreText.alignment = TextAnchor.MiddleCenter;
             scoreText.color = Color.white;
             scoreText.horizontalOverflow = HorizontalWrapMode.Overflow;
             scoreText.verticalOverflow = VerticalWrapMode.Overflow;
             if (PixelFont != null) scoreText.font = PixelFont;
             AddOutline(scoreText.gameObject);
             Anchor((RectTransform)score, new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-28f, -14f), new Vector2(820f, 130f));
+                new Vector2(-22f, -14f), new Vector2(336f, 130f));
         }
 
         // Центрированная надпись результата матча (вместо счёта на время финиша)
@@ -1040,23 +1049,24 @@ public static class MenuSetup
         {
             Text rallyText = rally.GetComponent<Text>();
             rallyText.fontSize = 28;
-            rallyText.alignment = TextAnchor.MiddleRight;
+            rallyText.alignment = TextAnchor.MiddleCenter;
             rallyText.color = Color.white;
             rallyText.horizontalOverflow = HorizontalWrapMode.Overflow;
             rallyText.verticalOverflow = VerticalWrapMode.Overflow;
             if (PixelFont != null) rallyText.font = PixelFont;
             AddOutline(rallyText.gameObject);
             Anchor((RectTransform)rally, new Vector2(1f, 1f), new Vector2(1f, 1f),
-                new Vector2(-28f, -158f), new Vector2(820f, 40f));
+                new Vector2(-22f, -158f), new Vector2(336f, 40f));
         }
 
-        Text serve = CreateText((RectTransform)hudObject.transform, "Подача: вы", 28, new Vector2(820, 40), textProto, null, TextAnchor.MiddleRight);
+        Text serve = CreateText((RectTransform)hudObject.transform, "Подача: вы", 28, new Vector2(336, 40), textProto, null, TextAnchor.MiddleCenter);
+        serve.gameObject.name = "TT_ServeText";
         serve.color = Color.white;
         serve.horizontalOverflow = HorizontalWrapMode.Overflow;
         serve.verticalOverflow = VerticalWrapMode.Overflow;
         AddOutline(serve.gameObject);
         Anchor(serve.rectTransform, new Vector2(1f, 1f), new Vector2(1f, 1f),
-            new Vector2(-28f, -206f), new Vector2(820f, 40f));
+            new Vector2(-22f, -206f), new Vector2(336f, 40f));
 
         // --- полоска заряда суперудара
         CreateSuperBar(hudObject);
@@ -1377,16 +1387,27 @@ public static class MenuSetup
         Button mainMenu = CreateButton(content, "main_menu", "Button \"Main Menu\"", ButtonSize, null, menu.PauseToMainMenu);
         Place(mainMenu.GetComponent<RectTransform>(), new Vector2(0f, -210f));
 
+        // Схема управления — в отдельном окне справа от кнопок.
+        RectTransform controlsWindow = CreateWindow(content, "PauseControlsWindow",
+            new Vector2(600f, 360f),
+            new Color(0.075f, 0.082f, 0.12f, 0.98f),
+            new Color(0.96f, 0.92f, 0.82f, 1f));
+        Place(controlsWindow, new Vector2(620f, 20f));
+
         // Гайд — сбоку, справа от кнопок
         Text controlsTitle = CreateText(content, "Управление", 28, new Vector2(520, 38), textProto, "controls_title", TextAnchor.MiddleLeft);
         controlsTitle.color = Color.white;
+        controlsTitle.alignment = TextAnchor.MiddleCenter;
         AddOutline(controlsTitle.gameObject);
+        controlsTitle.gameObject.name = "PauseControlsTitle";
         Place(controlsTitle.rectTransform, new Vector2(620f, 150f));
 
         Text controlsText = CreateText(content, "Пробел — подача", 22, new Vector2(520, 240), textProto, "controls_text", TextAnchor.MiddleLeft);
         controlsText.color = Color.white;
+        controlsText.alignment = TextAnchor.MiddleCenter;
         controlsText.lineSpacing = 1.15f;
         AddOutline(controlsText.gameObject);
+        controlsText.gameObject.name = "PauseControlsText";
         Place(controlsText.rectTransform, new Vector2(620f, 0f));
 
         canvasObject.SetActive(false);
@@ -1671,6 +1692,37 @@ public static class MenuSetup
         image.color = color;
         image.raycastTarget = false;
         return image;
+    }
+
+    /// <summary>Окно: цветная рамка и внутренняя подложка (фон можно сделать полупрозрачным).</summary>
+    private static RectTransform CreateWindow(Transform parent, string name, Vector2 size,
+        Color fillColor, Color borderColor, float border = 4f)
+    {
+        var root = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+        root.transform.SetParent(parent, false);
+
+        var rect = (RectTransform)root.transform;
+        rect.anchorMin = new Vector2(0.5f, 0.5f);
+        rect.anchorMax = new Vector2(0.5f, 0.5f);
+        rect.pivot = new Vector2(0.5f, 0.5f);
+        rect.sizeDelta = size;
+
+        var borderImage = root.GetComponent<Image>();
+        borderImage.color = borderColor;
+        borderImage.raycastTarget = false;
+
+        var inner = new GameObject("Panel", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+        inner.transform.SetParent(root.transform, false);
+        var innerRect = (RectTransform)inner.transform;
+        innerRect.anchorMin = Vector2.zero;
+        innerRect.anchorMax = Vector2.one;
+        innerRect.offsetMin = new Vector2(border, border);
+        innerRect.offsetMax = new Vector2(-border, -border);
+
+        var fillImage = inner.GetComponent<Image>();
+        fillImage.color = fillColor;
+        fillImage.raycastTarget = false;
+        return rect;
     }
 
     private static void AddLocalized(Text text, string key)

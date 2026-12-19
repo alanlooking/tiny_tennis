@@ -4,7 +4,8 @@ using UnityEngine.UI;
 /// <summary>
 /// Окно перед матчем. Создаётся само при запуске сцены.
 /// Когда начинается новый матч, игра ставится на паузу и сначала показывает портрет,
-/// имя и случайную реплику соперника, а затем — окно обучения управлению.
+/// имя и случайную реплику соперника. Окно обучения управлению показывается
+/// только перед первым уровнем истории и в каждом матче режима «Противостояние».
 /// Продолжение — только Пробел / Enter.
 /// </summary>
 public class MatchIntroManager : MonoBehaviour
@@ -37,6 +38,7 @@ public class MatchIntroManager : MonoBehaviour
 
     private bool isShowing;
     private bool showingControls;
+    private bool controlsAvailableForMatch;
     private bool skipNextIntro;
     private bool resumeInLateUpdate;
     private bool initialized;
@@ -47,8 +49,16 @@ public class MatchIntroManager : MonoBehaviour
 
     public bool IsShowing => isShowing;
     public bool IsShowingControls => isShowing && showingControls;
+    public bool ControlsAvailableForMatch => controlsAvailableForMatch;
     public int CurrentEntryIndex => currentEntry;
     public string CurrentLine => lineText != null ? lineText.text : string.Empty;
+
+    public static bool ShouldShowControls(GameMode mode, int storyLevel)
+    {
+        if (mode == GameMode.SingleplayerVersus || mode == GameMode.MultiplayerVersus)
+            return true;
+        return mode == GameMode.Story && storyLevel == 0;
+    }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Bootstrap()
@@ -133,12 +143,15 @@ public class MatchIntroManager : MonoBehaviour
 
         if (!showingControls)
         {
-            showingControls = true;
-            if (introPanel != null) introPanel.SetActive(false);
-            if (controlsPanel != null) controlsPanel.SetActive(true);
-            showTimeUnscaled = Time.unscaledTime;
-            BlinkHint();
-            return;
+            if (controlsAvailableForMatch)
+            {
+                showingControls = true;
+                if (introPanel != null) introPanel.SetActive(false);
+                if (controlsPanel != null) controlsPanel.SetActive(true);
+                showTimeUnscaled = Time.unscaledTime;
+                BlinkHint();
+                return;
+            }
         }
 
         isShowing = false;
@@ -183,6 +196,10 @@ public class MatchIntroManager : MonoBehaviour
         bool hasPortrait = opponent != null && opponent.portrait != null;
         portraitImage.sprite = hasPortrait ? opponent.portrait : null;
         portraitImage.enabled = hasPortrait;
+
+        int storyLevel = StoryManager.Instance != null ? StoryManager.Instance.CurrentLevel : -1;
+        controlsAvailableForMatch = game != null &&
+                                    ShouldShowControls(game.CurrentMode, storyLevel);
 
         canvasRoot.SetActive(true);
         isShowing = true;
@@ -303,7 +320,7 @@ public class MatchIntroManager : MonoBehaviour
         divider.color = new Color(0.50f, 0.53f, 0.62f, 0.8f);
         divider.raycastTarget = false;
 
-        // Вторая страница окна — обучение управлению (показывается каждый новый матч).
+        // Вторая страница окна — обучение управлению (не для каждого матча).
         RectTransform controlsPanelRect = CreateRect("ControlsPanel", borderRect);
         controlsPanelRect.anchorMin = Vector2.zero;
         controlsPanelRect.anchorMax = Vector2.one;

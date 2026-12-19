@@ -214,7 +214,7 @@ public class MainMenuManager : MonoBehaviour
         }
 
         GameManager.Instance.MatchFlowHandler = HandleStoryMatchEnd;
-        GameManager.Instance.StartMatch(player, opponent, difficulty);
+        GameManager.Instance.StartMatch(player, opponent, difficulty, GameMode.Story);
     }
 
     private void HandleStoryMatchEnd(bool playerWon)
@@ -350,7 +350,7 @@ public class MainMenuManager : MonoBehaviour
         if (GameManager.Instance != null)
         {
             GameManager.Instance.MatchFlowHandler = null;
-            GameManager.Instance.StartMatch(playerSkin, botSkin, pendingDifficulty);
+            GameManager.Instance.StartMatch(playerSkin, botSkin, pendingDifficulty, pendingMode);
         }
         else
             Debug.LogError("[MainMenu] GameManager не найден на сцене");
