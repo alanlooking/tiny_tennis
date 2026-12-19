@@ -181,6 +181,17 @@ public static class PlaySmokeTest
 
         CheckButtonStructure("Button \"Start Game\"");
         CheckButtonStructure("Button \"Exit\"");
+        CheckButtonStructure("Button \"Confirm Selection\"");
+
+        GameObject multiplayerPanel = FindAny("MultiplayerPanel");
+        bool multiplayerHasTournament = false;
+        if (multiplayerPanel != null)
+        {
+            foreach (Button button in multiplayerPanel.GetComponentsInChildren<Button>(true))
+                if (button.gameObject.name == "Button \"Tournament\"")
+                    multiplayerHasTournament = true;
+        }
+        Check(!multiplayerHasTournament, "В мультиплеере нет кнопки «Турнир»");
 
         Capture("menu_main");
     }
@@ -350,6 +361,10 @@ public static class PlaySmokeTest
                 }
             }
             Check(nameMatches, "Имя карточки на русском: " + (label != null ? label.text : "?"));
+
+            GameObject confirmObject = FindAny("Button \"Confirm Selection\"");
+            Check(confirmObject != null && !confirmObject.activeSelf,
+                "Кнопка подтверждения скрыта в турнире");
 
             // Оба языка имён заполнены из names.txt
             bool hasRu = false, hasEn = false;
@@ -607,11 +622,91 @@ public static class PlaySmokeTest
         Button[] buttons = grid.GetComponentsInChildren<Button>(false); // только активные
         Check(buttons.Length == 32, "Сетка пересобрана ровно: " + buttons.Length + " кнопок");
 
+        CharacterSelectScreen select = UnityEngine.Object.FindFirstObjectByType<CharacterSelectScreen>();
+        GameObject confirmObject = FindAny("Button \"Confirm Selection\"");
+        Button confirm = confirmObject != null ? confirmObject.GetComponent<Button>() : null;
+        Check(select != null, "CharacterSelectScreen для Противостояния найден");
+        Check(select != null &&
+              select.TitleText == LanguageManager.Upper(LanguageManager.Get("choose_player_character")),
+            "Заголовок просит выбрать персонажа игрока");
+        Check(confirm != null && confirmObject.activeSelf, "В Противостоянии показана кнопка подтверждения");
+        Check(confirm != null && !confirm.interactable, "Без выбора персонажа подтверждение недоступно");
+        Check(select != null && !select.HandleEscape(), "Без выбора Esc выходит из экрана");
+
+        Image playerFrame = FindCardFrame(buttons[1]);
+        Image computerFrame = FindCardFrame(buttons[2]);
+
         buttons[1].onClick.Invoke();
+        CharacterSkin pendingPlayer = select != null ? select.PendingChoice : null;
+        Check(pendingPlayer != null && select.PlayerChoice == null,
+            "Выбор игрока подсвечен и ещё не подтверждён");
+        Check(confirm != null && confirm.interactable, "После выбора игрока подтверждение доступно");
+        Check(playerFrame != null && playerFrame.sprite != null &&
+              playerFrame.sprite.name.EndsWith("_blue"),
+            "Рамка выбранного игрока синяя");
+
+        Check(select != null && select.HandleEscape(), "Esc отменяет выбор игрока");
+        Check(select != null && select.PendingChoice == null && !confirm.interactable,
+            "Отмена игрока сбросила выбор и подтверждение");
+        Check(playerFrame != null && playerFrame.sprite != null &&
+              !playerFrame.sprite.name.EndsWith("_blue"),
+            "Синяя рамка игрока снята после Esc");
+
+        buttons[1].onClick.Invoke();
+        confirm.onClick.Invoke();
+        CharacterSkin selectedPlayer = select != null ? select.PlayerChoice : null;
+        CharacterSkin selectedComputer = null;
+        Check(selectedPlayer != null && select.ChoosingComputer,
+            "После подтверждения игрока начался выбор компьютера");
+        Check(select.TitleText == LanguageManager.Upper(LanguageManager.Get("choose_computer_character")),
+            "Заголовок переключился на выбор персонажа компьютера");
+        Check(select != null && select.PendingChoice == null && !confirm.interactable,
+            "Подтверждение компьютера недоступно без выбора");
+        Check(!buttons[1].interactable, "Персонаж игрока заблокирован для компьютера");
+        Check(playerFrame != null && playerFrame.sprite != null &&
+              playerFrame.sprite.name.EndsWith("_blue"),
+            "После подтверждения рамка игрока осталась синей");
+        GameObject difficultyPanel = FindAny("DifficultyPanel");
+        Check(difficultyPanel != null && !difficultyPanel.activeSelf,
+            "Сложность не открыта до выбора компьютера");
+
+        buttons[1].onClick.Invoke();
+        Check(select != null && select.PendingChoice == null,
+            "Нельзя выбрать того же персонажа за компьютера");
+
+        buttons[2].onClick.Invoke();
+        selectedComputer = select != null ? select.PendingChoice : null;
+        Check(selectedComputer != null && selectedComputer != selectedPlayer,
+            "Для компьютера выбран другой персонаж");
+        Check(computerFrame != null && computerFrame.sprite != null &&
+              computerFrame.sprite.name.EndsWith("_red"),
+            "Рамка выбранного компьютера красная");
+        Check(confirm != null && confirm.interactable, "После выбора компьютера подтверждение доступно");
+
+        Check(select != null && select.HandleEscape(), "Esc отменяет выбор компьютера");
+        Check(select != null && select.PendingChoice == null &&
+              select.PlayerChoice == selectedPlayer,
+            "Отмена компьютера сохранила выбор игрока");
+        Check(computerFrame != null && computerFrame.sprite != null &&
+              !computerFrame.sprite.name.EndsWith("_red"),
+            "Красная рамка компьютера снята после Esc");
+
+        buttons[2].onClick.Invoke();
+        selectedComputer = select != null ? select.PendingChoice : null;
+        confirm.onClick.Invoke();
+        difficultyPanel = FindAny("DifficultyPanel");
+        Check(difficultyPanel != null && difficultyPanel.activeSelf,
+            "После выбора обоих персонажей открылась панель сложности");
+        Check(select != null && select.PendingChoice == selectedComputer &&
+              select.PlayerChoice == selectedPlayer,
+            "Оба выбранных персонажа сохранены");
+
         MainMenuManager.Instance.ChooseDifficultyEasy();
 
         GameManager game = GameManager.Instance;
         Check(game != null && game.MatchStarted, "Второй матч стартовал");
+        Check(game != null && game.PlayerSkin == selectedPlayer, "В матч взят выбранный игрок");
+        Check(game != null && game.BotSkin == selectedComputer, "В матч взят выбранный компьютер");
 
         var ball = UnityEngine.Object.FindFirstObjectByType<Ball>();
         var renderer = ball != null ? ball.GetComponent<SpriteRenderer>() : null;
@@ -743,6 +838,13 @@ public static class PlaySmokeTest
                controller["walking_north"] == walk &&
                controller["first_punch"] == hitP &&
                controller["second_punch_north"] == hitA;
+    }
+
+    private static Image FindCardFrame(Button card)
+    {
+        if (card == null) return null;
+        Transform frame = card.transform.Find("FrameArea/Frame");
+        return frame != null ? frame.GetComponent<Image>() : null;
     }
 
     /// <summary>Скриншоты отключены: проверяем структуру UI, а не картинки.</summary>

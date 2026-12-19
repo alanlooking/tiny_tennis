@@ -60,7 +60,6 @@ public class LanguageManager : MonoBehaviour
                 case "start_game": return "Начать игру";
                 case "settings": return "Настройки";
                 case "exit": return "Выход";
-                case "achievements": return "Достижения";
                 case "singleplayer": return "Одиночная игра";
                 case "multiplayer": return "Мультиплеер";
                 case "story": return "Сюжет";
@@ -77,6 +76,9 @@ public class LanguageManager : MonoBehaviour
                 case "resolution": return "Разрешение";
                 case "coming_soon": return "В разработке";
                 case "choose_character": return "Выберите персонажа";
+                case "choose_player_character": return "Выберите персонажа игрока";
+                case "choose_computer_character": return "Выберите персонажа компьютера";
+                case "confirm_selection": return "Подтвердить выбор";
                 case "opponent": return "Соперник: ";
                 case "intro_opponent": return "Соперник";
                 case "intro_hint": return "Пробел / Enter — продолжить";
@@ -105,6 +107,7 @@ public class LanguageManager : MonoBehaviour
                 case "point_bot": return "Очко сопернику";
                 case "match_player_won": return "Вы победили в матче!";
                 case "match_bot_won": return "Вы проиграли матч";
+                case "achievement_unlocked": return "Достижение получено";
                 case "achievement_start_story": return "Начать режим истории";
                 case "achievement_hits_100": return "Сделать 100 ударов по мячу";
                 case "achievement_hits_1000": return "Сделать 1000 ударов по мячу";
@@ -128,7 +131,6 @@ public class LanguageManager : MonoBehaviour
             case "start_game": return "Start Game";
             case "settings": return "Settings";
             case "exit": return "Exit";
-            case "achievements": return "Achievements";
             case "singleplayer": return "Singleplayer";
             case "multiplayer": return "Multiplayer";
             case "story": return "Story";
@@ -145,6 +147,9 @@ public class LanguageManager : MonoBehaviour
             case "resolution": return "Resolution";
             case "coming_soon": return "Coming soon";
             case "choose_character": return "Choose your character";
+            case "choose_player_character": return "Choose the player character";
+            case "choose_computer_character": return "Choose the computer character";
+            case "confirm_selection": return "Confirm selection";
             case "opponent": return "Opponent: ";
             case "intro_opponent": return "Opponent";
             case "intro_hint": return "Space / Enter — continue";
@@ -173,6 +178,7 @@ public class LanguageManager : MonoBehaviour
             case "point_bot": return "Point to opponent";
             case "match_player_won": return "You won the match!";
             case "match_bot_won": return "You lost the match";
+            case "achievement_unlocked": return "Achievement unlocked";
             case "achievement_start_story": return "Start Story Mode";
             case "achievement_hits_100": return "Hit the ball 100 times";
             case "achievement_hits_1000": return "Hit the ball 1,000 times";

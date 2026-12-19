@@ -18,16 +18,37 @@ public class CharacterSelectScreen : MonoBehaviour
     [SerializeField] private GameObject buttonTemplate;
     [SerializeField] private RectTransform grid;
     [SerializeField] private Text hintText;
+    [SerializeField] private Button confirmButton;
+    [SerializeField] private Sprite playerFrameSprite;
+    [SerializeField] private Sprite computerFrameSprite;
 
     [Header("Меню")]
     [SerializeField] private MainMenuManager menu;
 
+    private enum VersusStep
+    {
+        Player,
+        Computer
+    }
+
     private readonly System.Collections.Generic.List<GameObject> spawned = new System.Collections.Generic.List<GameObject>();
     private readonly System.Collections.Generic.List<Text> nameLabels = new System.Collections.Generic.List<Text>();
     private readonly System.Collections.Generic.List<CharacterSkin> shownSkins = new System.Collections.Generic.List<CharacterSkin>();
+    private readonly System.Collections.Generic.List<Image> frameImages = new System.Collections.Generic.List<Image>();
+    private readonly System.Collections.Generic.List<Button> cardButtons = new System.Collections.Generic.List<Button>();
+
+    private Sprite defaultFrameSprite;
+    private VersusStep versusStep;
+    private CharacterSkin playerChoice;
+    private CharacterSkin pendingChoice;
 
     public CharacterSkin[] AvailableSkins => availableSkins;
     public GameMode Mode { get; private set; }
+    public CharacterSkin PlayerChoice => playerChoice;
+    public CharacterSkin PendingChoice => pendingChoice;
+    public string TitleText => hintText != null ? hintText.text : string.Empty;
+    public bool ChoosingComputer =>
+        Mode == GameMode.SingleplayerVersus && versusStep == VersusStep.Computer;
 
     private void OnEnable()
     {
@@ -44,9 +65,17 @@ public class CharacterSelectScreen : MonoBehaviour
         Mode = mode;
         gameObject.SetActive(true);
 
-        if (hintText != null) hintText.text = LanguageManager.Get("choose_character");
+        versusStep = VersusStep.Player;
+        playerChoice = null;
+        pendingChoice = null;
 
+        if (confirmButton != null)
+            confirmButton.gameObject.SetActive(Mode == GameMode.SingleplayerVersus);
+
+        RefreshTitle();
         Rebuild();
+        RefreshSelectionVisuals();
+        RefreshConfirmButton();
     }
 
     public void Close()
@@ -68,6 +97,8 @@ public class CharacterSelectScreen : MonoBehaviour
         spawned.Clear();
         nameLabels.Clear();
         shownSkins.Clear();
+        frameImages.Clear();
+        cardButtons.Clear();
 
         if (buttonTemplate == null || grid == null)
         {
@@ -76,6 +107,9 @@ public class CharacterSelectScreen : MonoBehaviour
         }
 
         if (availableSkins == null) return;
+
+        Image templateFrame = FindFrameImage(buttonTemplate);
+        if (templateFrame != null) defaultFrameSprite = templateFrame.sprite;
 
         bool russian = LanguageManager.Instance == null ||
                        LanguageManager.Instance.Current == LanguageManager.Language.Russian;
@@ -103,16 +137,25 @@ public class CharacterSelectScreen : MonoBehaviour
             Text label = card.GetComponentInChildren<Text>(true);
             if (label != null) label.text = LanguageManager.Upper(skin.GetDisplayName(russian));
 
-            Button button = card.GetComponent<Button>();
-            if (button == null) continue;
+            Image frame = FindFrameImage(card);
 
-            int index = i;
-            button.onClick.RemoveAllListeners();
-            button.onClick.AddListener(() => Choose(index));
+            Button button = card.GetComponent<Button>();
+            if (button != null)
+            {
+                int index = i;
+                button.onClick.RemoveAllListeners();
+                button.onClick.AddListener(() => Choose(index));
+            }
+            else
+            {
+                Debug.LogWarning($"[CharacterSelect] У карточки {skin.name} нет кнопки");
+            }
 
             spawned.Add(card);
             nameLabels.Add(label);
             shownSkins.Add(skin);
+            frameImages.Add(frame);
+            cardButtons.Add(button);
         }
     }
 
@@ -127,6 +170,8 @@ public class CharacterSelectScreen : MonoBehaviour
             if (nameLabels[i] != null && shownSkins[i] != null)
                 nameLabels[i].text = LanguageManager.Upper(shownSkins[i].GetDisplayName(russian));
         }
+
+        RefreshTitle();
     }
 
     private static Image FindPortraitImage(GameObject button)
@@ -145,6 +190,14 @@ public class CharacterSelectScreen : MonoBehaviour
         return null;
     }
 
+    private static Image FindFrameImage(GameObject button)
+    {
+        foreach (Image image in button.GetComponentsInChildren<Image>(true))
+            if (image.gameObject.name == "Frame") return image;
+
+        return null;
+    }
+
     private void Choose(int index)
     {
         if (availableSkins == null || index < 0 || index >= availableSkins.Length) return;
@@ -152,7 +205,137 @@ public class CharacterSelectScreen : MonoBehaviour
         CharacterSkin skin = availableSkins[index];
         Debug.Log($"[CharacterSelect] Выбран '{skin.GetDisplayName(true)}' (режим {Mode})");
 
+        if (Mode == GameMode.SingleplayerVersus)
+        {
+            if (versusStep == VersusStep.Computer && playerChoice != null && skin == playerChoice)
+                return;
+
+            pendingChoice = skin;
+            RefreshSelectionVisuals();
+            RefreshConfirmButton();
+            return;
+        }
+
         if (menu != null) menu.OnCharacterChosen(Mode, skin);
         else Debug.LogError("[CharacterSelect] MainMenuManager не назначен");
+    }
+
+    /// <summary>Подтверждает выбор игрока, затем выбор компьютера.</summary>
+    public void ConfirmSelection()
+    {
+        if (Mode != GameMode.SingleplayerVersus || pendingChoice == null) return;
+
+        if (versusStep == VersusStep.Player)
+        {
+            playerChoice = pendingChoice;
+            pendingChoice = null;
+            versusStep = VersusStep.Computer;
+
+            RefreshTitle();
+            RefreshSelectionVisuals();
+            RefreshConfirmButton();
+            return;
+        }
+
+        if (playerChoice == null || pendingChoice == playerChoice) return;
+
+        if (menu != null) menu.OnVersusCharactersChosen(playerChoice, pendingChoice);
+        else Debug.LogError("[CharacterSelect] MainMenuManager не назначен");
+    }
+
+    /// <summary>
+    /// Esc в одиночном «Противостоянии»: отменяет подсвеченный выбор,
+    /// затем возвращает с выбора компьютера к выбору игрока.
+    /// </summary>
+    public bool HandleEscape()
+    {
+        if (Mode != GameMode.SingleplayerVersus) return false;
+
+        if (pendingChoice != null)
+        {
+            pendingChoice = null;
+            RefreshSelectionVisuals();
+            RefreshConfirmButton();
+            return true;
+        }
+
+        if (versusStep == VersusStep.Computer)
+        {
+            playerChoice = null;
+            versusStep = VersusStep.Player;
+            RefreshTitle();
+            RefreshSelectionVisuals();
+            RefreshConfirmButton();
+            return true;
+        }
+
+        return false;
+    }
+
+    private void RefreshTitle()
+    {
+        if (hintText == null) return;
+
+        string key = "choose_character";
+        if (Mode == GameMode.SingleplayerVersus)
+        {
+            key = versusStep == VersusStep.Player
+                ? "choose_player_character"
+                : "choose_computer_character";
+        }
+
+        hintText.text = LanguageManager.Upper(LanguageManager.Get(key));
+    }
+
+    private void RefreshSelectionVisuals()
+    {
+        bool versus = Mode == GameMode.SingleplayerVersus;
+
+        for (int i = 0; i < shownSkins.Count; i++)
+        {
+            CharacterSkin skin = shownSkins[i];
+            Image frame = i < frameImages.Count ? frameImages[i] : null;
+            Button button = i < cardButtons.Count ? cardButtons[i] : null;
+
+            if (frame != null)
+            {
+                Sprite target = defaultFrameSprite;
+
+                if (versus)
+                {
+                    if (playerChoice != null && skin == playerChoice)
+                    {
+                        target = playerFrameSprite;
+                    }
+                    else if (pendingChoice != null && skin == pendingChoice)
+                    {
+                        target = versusStep == VersusStep.Player
+                            ? playerFrameSprite
+                            : computerFrameSprite;
+                    }
+                }
+
+                if (target != null) frame.sprite = target;
+            }
+
+            if (button != null)
+            {
+                button.interactable = !(versus &&
+                                        versusStep == VersusStep.Computer &&
+                                        playerChoice != null &&
+                                        skin == playerChoice);
+            }
+        }
+    }
+
+    private void RefreshConfirmButton()
+    {
+        if (confirmButton == null) return;
+
+        bool versus = Mode == GameMode.SingleplayerVersus;
+        if (confirmButton.gameObject.activeSelf != versus)
+            confirmButton.gameObject.SetActive(versus);
+
+        confirmButton.interactable = versus && pendingChoice != null;
     }
 }

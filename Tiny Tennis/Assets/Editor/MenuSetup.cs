@@ -46,6 +46,8 @@ public static class MenuSetup
 
     // Карточка персонажа на экране выбора
     private const string FramePath = "Assets/Sprites/ui/ava_frame.png";
+    private const string PlayerFramePath = "Assets/Sprites/ui/ava_frame_blue.png";
+    private const string ComputerFramePath = "Assets/Sprites/ui/ava_frame_red.png";
     private const string FontPath = "Assets/webfontkit-BoldPixels/boldpixels.ttf";
     private const string PlatePath = "Assets/Sprites/ui/btn_plate.png";
     private const string SuperFillPath = "Assets/Sprites/ui/super_bar_fill.png";
@@ -154,6 +156,8 @@ public static class MenuSetup
         ConfigureButtonSprites();
         ConfigureBackgroundImporter();
         ConfigureSpriteImporter(FramePath);
+        ConfigureSpriteImporter(PlayerFramePath);
+        ConfigureSpriteImporter(ComputerFramePath);
         ConfigureSpriteImporter(PlatePath);
         PlateSprite = AssetDatabase.LoadAssetAtPath<Sprite>(PlatePath);
         ConfigureSpriteImporter(SuperFillPath);
@@ -198,7 +202,7 @@ public static class MenuSetup
                  {
                      "MainMenuRoot", "StartGamePanel", "SingleplayerPanel", "MultiplayerPanel", "StoryPanel",
                      "TournamentPanelSP", "VersusPanelSP", "TournamentPanelMP", "VersusPanelMP", "DifficultyPanel", "StoryLevelPanel",
-                     "CharacterSelectPanel", "AchievementsPanel", "PlaceholderPanel"
+                     "CharacterSelectPanel", "PlaceholderPanel"
                  })
         {
             panels[name] = CreatePanel(panelProto, canvas, name);
@@ -226,7 +230,6 @@ public static class MenuSetup
         AddOutline(gameTitle.gameObject, null, 6f);
         CreateGap(rootContent, 24);
         CreateButton(rootContent, "start_game", "Button \"Start Game\"", ButtonSize, buttonProto, menu.OpenStartGame);
-        CreateButton(rootContent, "achievements", "Button \"Achievements\"", ButtonSize, buttonProto, menu.OpenAchievements);
         CreateButton(rootContent, "settings", "Button \"Settings\"", ButtonSize, buttonProto, menu.OpenSettings);
         CreateButton(rootContent, "exit", "Button \"Exit\"", ButtonSize, buttonProto, menu.ExitGame);
         ArrangeChildren(rootContent, 14f);
@@ -255,7 +258,6 @@ public static class MenuSetup
 
         // ---- 9. Multiplayer
         RectTransform mpContent = CreateContent(panels["MultiplayerPanel"].transform);
-        CreateButton(mpContent, "tournament", "Button \"Tournament\"", ButtonSize, buttonProto, menu.OpenCharacterSelectMPTournament);
         CreateButton(mpContent, "versus", "Button \"Versus\"", ButtonSize, buttonProto, menu.OpenCharacterSelectMPVersus);
         CreateButton(mpContent, "back", "Button \"Back\"", SmallButtonSize, buttonProto, menu.GoBack);
         ArrangeChildren(mpContent, 14f);
@@ -271,9 +273,6 @@ public static class MenuSetup
 
         // ---- 10.7 Выбор уровня истории
         BuildStoryLevelPanel(panels["StoryLevelPanel"], buttonProto, textProto, menu);
-
-        // ---- 10.8 Достижения
-        BuildAchievementsPanel(panels["AchievementsPanel"], buttonProto, textProto, menu);
 
         // ---- 11. Placeholder
         RectTransform placeholderContent = CreateContent(panels["PlaceholderPanel"].transform);
@@ -365,47 +364,6 @@ public static class MenuSetup
         ArrangeChildren(content, 16f);
     }
 
-    private static void BuildAchievementsPanel(GameObject panel, GameObject buttonProto, Text textProto, MainMenuManager menu)
-    {
-        Image dim = CreateImage(panel.transform, "Dim", new Color(0.04f, 0.05f, 0.08f, 0.90f));
-        Stretch(dim.rectTransform);
-        dim.raycastTarget = true;
-
-        RectTransform content = CreateContent(panel.transform);
-
-        Text title = CreateText(content, LanguageManager.Get("achievements"), 40,
-            new Vector2(900, 70), textProto, "achievements", TextAnchor.MiddleCenter);
-        title.color = Color.white;
-        AddOutline(title.gameObject);
-        Place(title.rectTransform, new Vector2(0f, 245f));
-
-        for (int i = 0; i < AchievementManager.AllIds.Length; i++)
-        {
-            string id = AchievementManager.AllIds[i];
-            string key = AchievementManager.GetLocalizationKey(id);
-
-            var rowObject = new GameObject("Achievement_" + id, typeof(RectTransform), typeof(AchievementRowUI));
-            rowObject.transform.SetParent(content, false);
-            var rowRect = (RectTransform)rowObject.transform;
-            rowRect.anchorMin = new Vector2(0.5f, 0.5f);
-            rowRect.anchorMax = new Vector2(0.5f, 0.5f);
-            rowRect.pivot = new Vector2(0.5f, 0.5f);
-            rowRect.sizeDelta = new Vector2(1500f, 32f);
-            rowRect.anchoredPosition = new Vector2(0f, 170f - i * 36f);
-
-            Text label = CreateText(rowRect, "[ ] " + LanguageManager.Get(key), 22,
-                new Vector2(1500f, 32f), textProto, null, TextAnchor.MiddleCenter);
-
-            var rowUI = rowObject.GetComponent<AchievementRowUI>();
-            rowUI.achievementId = id;
-            rowUI.labelText = label;
-            EditorUtility.SetDirty(rowUI);
-        }
-
-        Button back = CreateButton(content, "back", "Button \"Back\"", SmallButtonSize, buttonProto, menu.GoBack);
-        Place(back.GetComponent<RectTransform>(), new Vector2(0f, -255f));
-    }
-
     private static CharacterSelectScreen BuildCharacterSelectPanel(GameObject panel, GameObject buttonProto, Text textProto, MainMenuManager menu)
     {
         var select = panel.GetComponent<CharacterSelectScreen>();
@@ -413,7 +371,7 @@ public static class MenuSetup
 
         RectTransform panelRect = (RectTransform)panel.transform;
 
-        Text title = CreateText(panelRect, "Выберите персонажа", 32, new Vector2(900, 60), textProto, "choose_character", TextAnchor.MiddleCenter);
+        Text title = CreateText(panelRect, "Выберите персонажа", 32, new Vector2(900, 60), textProto, null, TextAnchor.MiddleCenter);
         Place(title.rectTransform, new Vector2(0, 480));
 
         // Сетка карточек персонажей
@@ -436,13 +394,35 @@ public static class MenuSetup
 
         GameObject skinTemplate = CreateSkinButtonTemplate(panelRect, textProto);
 
-        Button back = CreateButton(panelRect, "back", "Button \"Back\"", SmallButtonSize, buttonProto, menu.GoBack);
-        Place(back.GetComponent<RectTransform>(), new Vector2(0, -490));
+        // Нижняя строка: подтверждение выбора (только в SP Versus) и «Назад».
+        var footerObject = new GameObject("Footer", typeof(RectTransform), typeof(HorizontalLayoutGroup));
+        footerObject.transform.SetParent(panelRect, false);
+        var footerRect = (RectTransform)footerObject.transform;
+        footerRect.anchorMin = new Vector2(0.5f, 0.5f);
+        footerRect.anchorMax = new Vector2(0.5f, 0.5f);
+        footerRect.pivot = new Vector2(0.5f, 0.5f);
+        footerRect.sizeDelta = new Vector2(1400f, 90f);
+        footerRect.anchoredPosition = new Vector2(0f, -490f);
+
+        var footerLayout = footerObject.GetComponent<HorizontalLayoutGroup>();
+        footerLayout.childAlignment = TextAnchor.MiddleCenter;
+        footerLayout.spacing = 24f;
+        footerLayout.childControlWidth = false;
+        footerLayout.childControlHeight = false;
+        footerLayout.childForceExpandWidth = false;
+        footerLayout.childForceExpandHeight = false;
+
+        Button confirm = CreateButton(footerRect, "confirm_selection", "Button \"Confirm Selection\"", ButtonSize, buttonProto, select.ConfirmSelection);
+        confirm.gameObject.SetActive(false);
+        CreateButton(footerRect, "back", "Button \"Back\"", SmallButtonSize, buttonProto, menu.GoBack);
 
         SetRef(select, "buttonTemplate", skinTemplate);
         SetRef(select, "grid", gridRect);
         SetRef(select, "menu", menu);
         SetRef(select, "hintText", title);
+        SetRef(select, "confirmButton", confirm);
+        SetRef(select, "playerFrameSprite", AssetDatabase.LoadAssetAtPath<Sprite>(PlayerFramePath));
+        SetRef(select, "computerFrameSprite", AssetDatabase.LoadAssetAtPath<Sprite>(ComputerFramePath));
         SetSkinList(select, LoadAllSkins());
 
         return select;
@@ -1046,7 +1026,6 @@ public static class MenuSetup
         SetRef(menu, "storyLevelPanel", panels["StoryLevelPanel"]);
         SetRef(menu, "characterSelectPanel", panels["CharacterSelectPanel"]);
         SetRef(menu, "settingsPanel", panels["SettingsPanel"]);
-        SetRef(menu, "achievementsPanel", panels["AchievementsPanel"]);
         SetRef(menu, "placeholderPanel", panels["PlaceholderPanel"]);
         SetRef(menu, "characterSelect", select);
         SetRef(menu, "placeholderText", placeholderText);

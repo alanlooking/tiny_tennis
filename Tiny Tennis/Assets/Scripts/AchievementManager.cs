@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -21,7 +22,7 @@ public class AchievementManager : MonoBehaviour
     public const string TournamentHardId = "tournament_hard";
     public const string TournamentExtraHardId = "tournament_extra_hard";
 
-    /// <summary>Порядок отображения в окне достижений.</summary>
+    /// <summary>Стабильный порядок идентификаторов для будущего Steam-слоя.</summary>
     public static readonly string[] AllIds =
     {
         StartStoryId,
@@ -45,6 +46,9 @@ public class AchievementManager : MonoBehaviour
 
     private Ball ball;
     private GameManager gameManager;
+    private readonly Queue<string> notificationQueue = new Queue<string>();
+
+    public int PendingNotificationCount => notificationQueue.Count;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Bootstrap()
@@ -116,6 +120,7 @@ public class AchievementManager : MonoBehaviour
 
         PlayerPrefs.SetInt(GetUnlockPrefsKey(id), 1);
         PlayerPrefs.Save();
+        notificationQueue.Enqueue(id);
         AchievementUnlocked?.Invoke(id);
         Debug.Log("[Achievement] Получено: " + id);
         return true;
@@ -129,6 +134,19 @@ public class AchievementManager : MonoBehaviour
     public static string GetLocalizationKey(string id)
     {
         return LocalizationPrefix + id;
+    }
+
+    /// <summary>Забрать следующее достижение для всплывающего уведомления.</summary>
+    public bool TryDequeueNotification(out string id)
+    {
+        if (notificationQueue.Count > 0)
+        {
+            id = notificationQueue.Dequeue();
+            return true;
+        }
+
+        id = null;
+        return false;
     }
 
     private void HandlePlayerHit(HitType hitType)

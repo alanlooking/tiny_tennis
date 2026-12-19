@@ -39,7 +39,6 @@ public class MainMenuManager : MonoBehaviour
     [SerializeField] private GameObject storyLevelPanel;
     [SerializeField] private GameObject characterSelectPanel;
     [SerializeField] private GameObject settingsPanel;
-    [SerializeField] private GameObject achievementsPanel;
     [SerializeField] private GameObject placeholderPanel;
 
     [Header("Компоненты")]
@@ -53,11 +52,13 @@ public class MainMenuManager : MonoBehaviour
     private GameMode pendingMode = GameMode.SingleplayerVersus;
     private Difficulty pendingDifficulty = Difficulty.Medium;
     private CharacterSkin pendingSkin;
+    private CharacterSkin pendingOpponent;
     private bool pauseSettings;
 
     public bool InMatch { get; private set; }
     public Difficulty PendingDifficulty => pendingDifficulty;
     public GameMode PendingMode => pendingMode;
+    public CharacterSkin PendingOpponent => pendingOpponent;
 
     private void Awake()
     {
@@ -111,6 +112,12 @@ public class MainMenuManager : MonoBehaviour
             return;
         }
 
+        // В выборе персонажа для одиночного «Противостояния» Esc сначала
+        // отменяет текущий выбор, а не выходит из экрана сразу.
+        if (characterSelectPanel != null && currentPanel == characterSelectPanel &&
+            characterSelect != null && characterSelect.HandleEscape())
+            return;
+
         GoBack();
     }
 
@@ -121,7 +128,6 @@ public class MainMenuManager : MonoBehaviour
     public void OpenMultiplayer() => PushAndShow(multiplayerPanel);
     public void OpenStory() => PushAndShow(storyPanel);
     public void OpenSettings() => PushAndShow(settingsPanel);
-    public void OpenAchievements() => PushAndShow(achievementsPanel);
 
     public void OpenTournamentSP() => PushAndShow(tournamentPanelSP);
     public void OpenVersusSP() => PushAndShow(versusPanelSP);
@@ -234,6 +240,7 @@ public class MainMenuManager : MonoBehaviour
         }
 
         pendingMode = (GameMode)modeIndex;
+        pendingOpponent = null;
         characterSelect.Open((GameMode)modeIndex);
         PushAndShow(characterSelectPanel);
     }
@@ -254,7 +261,35 @@ public class MainMenuManager : MonoBehaviour
 
         pendingMode = mode;
         pendingSkin = skin;
+        pendingOpponent = null;
 
+        OpenDifficultyPanel();
+    }
+
+    /// <summary>В одиночном «Противостоянии» игрок и компьютер выбираются вручную.</summary>
+    public void OnVersusCharactersChosen(CharacterSkin playerSkin, CharacterSkin opponentSkin)
+    {
+        if (playerSkin == null || opponentSkin == null)
+        {
+            Debug.LogWarning("[MainMenu] Не выбраны оба персонажа для Противостояния");
+            return;
+        }
+
+        if (playerSkin == opponentSkin)
+        {
+            Debug.LogWarning("[MainMenu] Нельзя выбрать двух одинаковых персонажей");
+            return;
+        }
+
+        pendingMode = GameMode.SingleplayerVersus;
+        pendingSkin = playerSkin;
+        pendingOpponent = opponentSkin;
+
+        OpenDifficultyPanel();
+    }
+
+    private void OpenDifficultyPanel()
+    {
         if (difficultyPanel == null)
         {
             Debug.LogWarning("[MainMenu] Панель сложности не назначена — начинаю со средней");
@@ -276,8 +311,11 @@ public class MainMenuManager : MonoBehaviour
         switch (pendingMode)
         {
             case GameMode.SingleplayerTournament:
-            case GameMode.SingleplayerVersus:
                 StartMatch(pendingSkin);
+                break;
+
+            case GameMode.SingleplayerVersus:
+                StartMatch(pendingSkin, pendingOpponent);
                 break;
 
             case GameMode.MultiplayerTournament:
@@ -296,9 +334,9 @@ public class MainMenuManager : MonoBehaviour
 
     // ======================= матч =======================
 
-    private void StartMatch(CharacterSkin playerSkin)
+    private void StartMatch(CharacterSkin playerSkin, CharacterSkin opponentSkin = null)
     {
-        CharacterSkin botSkin = PickOpponent(playerSkin);
+        CharacterSkin botSkin = opponentSkin != null ? opponentSkin : PickOpponent(playerSkin);
 
         InMatch = true;
         history.Clear();
@@ -469,7 +507,6 @@ public class MainMenuManager : MonoBehaviour
         SetActive(storyLevelPanel, false);
         SetActive(characterSelectPanel, false);
         SetActive(settingsPanel, false);
-        SetActive(achievementsPanel, false);
         SetActive(placeholderPanel, false);
 
         if (panel != null) panel.SetActive(true);

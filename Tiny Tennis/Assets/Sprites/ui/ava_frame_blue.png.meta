@@ -1,10 +1,10 @@
 fileFormatVersion: 2
-guid: ca2d276904260eb459d2151d415e7855
+guid: dcb5b7f3733e5824d92ccea90aa13024
 TextureImporter:
   internalIDToNameTable:
   - first:
-      213: 8830156993682954747
-    second: btn_achievements_en_0
+      213: 3907576791969902281
+    second: ava_frame_blue_0
   externalObjects: {}
   serializedVersion: 13
   mipmaps:
@@ -152,13 +152,13 @@ TextureImporter:
     serializedVersion: 2
     sprites:
     - serializedVersion: 2
-      name: btn_achievements_en_0
+      name: ava_frame_blue_0
       rect:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 181
-        height: 40
+        width: 220
+        height: 260
       alignment: 0
       pivot: {x: 0, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -167,8 +167,8 @@ TextureImporter:
       physicsShape: []
       tessellationDetail: -1
       bones: []
-      spriteID: bf9576760050b8a70800000000000000
-      internalID: 8830156993682954747
+      spriteID: 9ce2de993608a3630800000000000000
+      internalID: 3907576791969902281
       vertices: []
       indices: 
       edges: []
@@ -187,7 +187,7 @@ TextureImporter:
     spriteCustomMetadata:
       entries: []
     nameFileIdTable:
-      btn_achievements_en_0: 8830156993682954747
+      ava_frame_blue_0: 3907576791969902281
   mipmapLimitGroupName: 
   pSDRemoveMatte: 0
   userData: 
