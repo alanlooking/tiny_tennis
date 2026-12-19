@@ -80,6 +80,9 @@ public class MainMenuManager : MonoBehaviour
 
     private void Update()
     {
+        // Пока идёт вступительный текст или затемнение истории, меню не реагирует на Esc.
+        if (StoryTransitionManager.Instance != null && StoryTransitionManager.Instance.IsBusy) return;
+
         // Пока идёт вступление соперника, Esc не должен открывать паузу.
         if (MatchIntroManager.Instance != null && MatchIntroManager.Instance.IsShowing) return;
 
@@ -126,6 +129,13 @@ public class MainMenuManager : MonoBehaviour
     public void OpenNewGame()
     {
         if (StoryManager.Instance != null) StoryManager.Instance.PendingStartLevel = 0;
+
+        StoryTransitionManager transition = StoryTransitionManager.Instance;
+        if (transition != null)
+        {
+            if (transition.IsBusy) return;
+            if (transition.PlayStoryPrologue(OpenStoryDifficulty)) return;
+        }
 
         // В истории персонаж фиксированный — выбор персонажа пропускаем
         OpenStoryDifficulty();

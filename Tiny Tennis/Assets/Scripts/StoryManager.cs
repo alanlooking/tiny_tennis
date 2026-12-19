@@ -125,8 +125,25 @@ public class StoryManager : MonoBehaviour
 
         Debug.Log($"[Story] Уровень {CurrentLevel} против {opponent?.displayName}");
 
-        if (menu != null) menu.StartStoryMatch(PlayerSkin, opponent, Difficulty);
-        else Debug.LogError("[Story] MainMenuManager не назначен");
+        if (menu == null)
+        {
+            Debug.LogError("[Story] MainMenuManager не назначен");
+            return;
+        }
+
+        MainMenuManager targetMenu = menu;
+        CharacterSkin player = PlayerSkin;
+        Difficulty difficulty = Difficulty;
+        StoryTransitionManager transition = StoryTransitionManager.Instance;
+
+        if (transition != null)
+        {
+            if (!transition.PlayLevelTransition(() => targetMenu.StartStoryMatch(player, opponent, difficulty)))
+                Debug.LogWarning("[Story] Переход уже выполняется — запуск уровня пропущен");
+            return;
+        }
+
+        targetMenu.StartStoryMatch(player, opponent, difficulty);
     }
 
     /// <summary>Матч закончился: победа — следующий уровень, поражение — в меню.</summary>

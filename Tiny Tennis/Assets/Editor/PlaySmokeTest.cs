@@ -37,6 +37,8 @@ public static class PlaySmokeTest
     private static float waitUntilTime;
     private static int captureIndex;
     private static string captureDir;
+    private static int storyPhase;
+    private static bool storySawPrologue;
 
     static PlaySmokeTest()
     {
@@ -56,6 +58,8 @@ public static class PlaySmokeTest
         stage = 0;
         failures = 0;
         playSeen = false;
+        storyPhase = 0;
+        storySawPrologue = false;
 
         EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Single);
 
@@ -603,47 +607,82 @@ public static class PlaySmokeTest
     /// <summary>История: 9 уровней, 0 и 8 — Алан, 1..7 без повторов, сложность сохраняется.</summary>
     private static void StageStory()
     {
-        stage = 9;
-        Log("--- stage: story ---");
-
         StoryManager story = StoryManager.Instance;
-        Check(story != null, "StoryManager найден");
+        StoryTransitionManager transition = StoryTransitionManager.Instance;
 
-        if (story == null)
+        if (storyPhase == 0)
         {
-            Finish(1);
+            Log("--- stage: story ---");
+            Check(story != null, "StoryManager найден");
+            Check(transition != null, "StoryTransitionManager найден");
+            Check(Resources.Load<StoryTextData>("StoryTextData") != null, "StoryTextData загружен");
+
+            if (story == null)
+            {
+                Finish(1);
+                return;
+            }
+
+            story.PrepareStory(null, Difficulty.Medium, 0);
+
+            CharacterSkin level0 = story.GetOpponent(0);
+            CharacterSkin level8 = story.GetOpponent(8);
+            Check(level0 != null && level8 != null && level0 == level8,
+                "Уровни 0 и 8 — один соперник: " + (level0 != null ? level0.name : "?"));
+            Check(level0 != null && level0.name == "AlanSkin",
+                "Уровень 0 — Алан (skin " + (level0 != null ? level0.name : "?") + ")");
+
+            var seen = new System.Collections.Generic.HashSet<CharacterSkin>();
+            bool unique = true;
+            for (int i = 1; i <= 7; i++)
+            {
+                CharacterSkin opponent = story.GetOpponent(i);
+                if (opponent == null || !seen.Add(opponent)) unique = false;
+            }
+            Check(unique, "Уровни 1..7 — семь разных соперников без повторов");
+
+            // Полный запуск истории через меню; вступление истории идёт асинхронно.
+            MainMenuManager menu = MainMenuManager.Instance;
+            menu.ReturnToMenu();
+            menu.OpenNewGame();
+            storyPhase = 1;
             return;
         }
 
-        story.PrepareStory(null, Difficulty.Medium, 0);
-
-        CharacterSkin level0 = story.GetOpponent(0);
-        CharacterSkin level8 = story.GetOpponent(8);
-        Check(level0 != null && level8 != null && level0 == level8,
-            "Уровни 0 и 8 — один соперник: " + (level0 != null ? level0.name : "?"));
-        Check(level0 != null && level0.name == "AlanSkin", "Уровень 0 — Алан (skin " + (level0 != null ? level0.name : "?") + ")");
-
-        var seen = new System.Collections.Generic.HashSet<CharacterSkin>();
-        bool unique = true;
-        for (int i = 1; i <= 7; i++)
+        if (storyPhase == 1)
         {
-            CharacterSkin opponent = story.GetOpponent(i);
-            if (opponent == null || !seen.Add(opponent)) unique = false;
+            if (transition != null && transition.IsBusy)
+            {
+                if (transition.IsShowingStory)
+                {
+                    storySawPrologue = true;
+                    transition.Advance();
+                }
+                return;
+            }
+
+            Check(storySawPrologue, "История: показан вступительный текст новой игры");
+            Check(!FindAny("CharacterSelectPanel").activeSelf, "История: выбор персонажа пропущен");
+            Check(FindAny("DifficultyPanel").activeSelf, "История: открыт выбор сложности");
+            MainMenuManager.Instance.ChooseDifficultyMedium();
+            storyPhase = 2;
+            return;
         }
-        Check(unique, "Уровни 1..7 — семь разных соперников без повторов");
 
-        // Полный запуск истории через меню
-        MainMenuManager menu = MainMenuManager.Instance;
-        menu.ReturnToMenu();
-        menu.OpenNewGame();
-
-        Check(!FindAny("CharacterSelectPanel").activeSelf, "История: выбор персонажа пропущен");
-        Check(FindAny("DifficultyPanel").activeSelf, "История: сразу открыт выбор сложности");
-        menu.ChooseDifficultyMedium();
+        if (transition != null && transition.IsBusy)
+        {
+            if (transition.IsShowingStory)
+            {
+                Check(false, "История: текст не должен повторяться между уровнями");
+                transition.Advance();
+            }
+            return;
+        }
 
         Check(story.StoryPlayer != null && story.StoryPlayer.name == "BlondeguySkin",
             "История: персонаж — blondeguy (" + (story.StoryPlayer != null ? story.StoryPlayer.name : "?") + ")");
-        Check(GameManager.Instance.PlayerSkin == story.StoryPlayer, "История: на корте выбранный персонаж истории");
+        Check(GameManager.Instance.PlayerSkin == story.StoryPlayer,
+            "История: на корте выбранный персонаж истории");
 
         Check(GameManager.Instance != null && GameManager.Instance.MatchStarted, "История: матч уровня 0 начался");
         Check(story.Active && story.CurrentLevel == 0, "История: играем уровень 0");
@@ -651,8 +690,9 @@ public static class PlaySmokeTest
         Check(GameManager.Instance.BotSkin == story.GetOpponent(0), "История: соперник уровня 0 на корте");
 
         // Панель выбора уровня
-        menu.ReturnToMenu();
-        menu.OpenSelectLevel();
+        MainMenuManager menu2 = MainMenuManager.Instance;
+        menu2.ReturnToMenu();
+        menu2.OpenSelectLevel();
         GameObject levels = FindAny("StoryLevelPanel");
         Check(levels != null && levels.activeSelf, "Панель выбора уровня открыта");
         if (levels != null)

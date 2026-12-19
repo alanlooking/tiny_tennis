@@ -87,6 +87,9 @@ public class MatchIntroManager : MonoBehaviour
         if (!isShowing) return;
         BlinkHint();
 
+        // Во время затемнения/перехода истории не пропускаем реплику раньше времени.
+        if (StoryTransitionManager.Instance != null && StoryTransitionManager.Instance.IsBusy) return;
+
         // Не даём тому же нажатию, которым запустили матч, сразу закрыть окно.
         if (Time.unscaledTime - showTimeUnscaled < InputGuardSeconds) return;
 
