@@ -4,9 +4,10 @@ using UnityEngine;
 /// <summary>
 /// Звук игры:
 ///   • музыка: в меню — один ускоренный трек, в матче — случайный из шести обработанных треков (тихо);
-///   • удар ракеткой по мячу (3 варианта);
-///   • удар мяча о стол;
-///   • голос при ударе: «Ах» / «Ух» женским или низким мужским тоном.
+///   • удар ракеткой по мячу (2 записанных варианта);
+///   • удар мяча о стол (записанный звук);
+///   • голос при суперударе: Man1–Man3 для мужских персонажей и Woman1–Woman3 для женских;
+///   • аплодисменты после победы на 9-м уровне истории.
 ///
 /// Компонент не нужно вешать в сцену: он создаётся сам при запуске сцены.
 /// Клипы лежат в Resources/Audio/... — имена заданы константами ниже.
@@ -22,19 +23,21 @@ public class AudioManager : MonoBehaviour
 
     private const string MenuMusicPath = "Audio/Music/new_music_menu";
     private const string MatchMusicFolder = "Audio/Music/Match";
-    private const string HitFolder = "Audio/SFX";
-    private const string TableBouncePath = "Audio/Table/table_bounce";
+    private const string RacketHitPath1 = "Audio/SFX/racket_hit_1";
+    private const string RacketHitPath2 = "Audio/SFX/racket_hit_2";
+    private const string TableHitPath = "Audio/Table/table_hit";
     private const string VoiceFolder = "Audio/Voice";
+    private const string ApplausePath = "Audio/Applause/applause";
+    private const int VoiceVariants = 3;
 
     // Итоговая громкость = ползунок * множитель. Музыка тише эффектов.
     private const float MenuMusicGain = 0.55f;
     // В матче музыка намеренно сильно приглушена: примерно на 12 дБ тише меню.
     private const float MatchMusicGain = 0.14f;
     private const float HitGain = 0.85f;
-    private const float TableBounceGain = 0.7f;
-    // Голоса «Ах»/«Ух» пока приглушены, чтобы отчётливо слышать удар ракетки.
-    // Вернуть прежнюю громкость: VoiceGain = 0.62f.
-    private const float VoiceGain = 0.12f;
+    private const float TableHitGain = 0.7f;
+    private const float VoiceGain = 0.62f;
+    private const float ApplauseGain = 0.9f;
     private const float MusicFadeTime = 0.9f;
 
     private static bool volumesLoaded;
@@ -56,23 +59,26 @@ public class AudioManager : MonoBehaviour
     private AudioSource menuMusicSource;
     private AudioSource matchMusicSource;
     private AudioSource hitSource;
-    private AudioSource bounceSource;
+    private AudioSource tableSource;
     private AudioSource voiceSource;
+    private AudioSource applauseSource;
 
     private AudioClip menuMusic;
     private AudioClip[] matchClips;
     private AudioClip[] hitClips;
-    private AudioClip tableBounceClip;
+    private AudioClip tableHitClip;
+    private AudioClip applauseClip;
     private AudioClip[] femaleVoices;
     private AudioClip[] maleVoices;
 
     private Ball ball;
     private MainMenuManager menu;
+    private GameManager gameManager;
     private float menuMusicFade;
     private float matchMusicFade;
     private int appliedMatchSerial = -1;
     private int lastMatchClipIndex = -1;
-    private int nextVoiceIndex;
+    private int lastApplauseMatchSerial = -1;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Bootstrap()
@@ -106,13 +112,17 @@ public class AudioManager : MonoBehaviour
         hitSource.playOnAwake = false;
         hitSource.spatialBlend = 0f;
 
-        bounceSource = gameObject.AddComponent<AudioSource>();
-        bounceSource.playOnAwake = false;
-        bounceSource.spatialBlend = 0f;
+        tableSource = gameObject.AddComponent<AudioSource>();
+        tableSource.playOnAwake = false;
+        tableSource.spatialBlend = 0f;
 
         voiceSource = gameObject.AddComponent<AudioSource>();
         voiceSource.playOnAwake = false;
         voiceSource.spatialBlend = 0f;
+
+        applauseSource = gameObject.AddComponent<AudioSource>();
+        applauseSource.playOnAwake = false;
+        applauseSource.spatialBlend = 0f;
 
         LoadClips();
     }
@@ -150,21 +160,19 @@ public class AudioManager : MonoBehaviour
             Debug.Log($"[Audio] Треков для матча: {matchClips.Length}");
         }
 
-        var hits = new List<AudioClip>();
-        foreach (AudioClip clip in Resources.LoadAll<AudioClip>(HitFolder))
-        {
-            if (clip != null) hits.Add(clip);
-        }
-        hits.Sort((a, b) => string.CompareOrdinal(a.name, b.name));
-        hitClips = hits.ToArray();
-        if (hitClips.Length == 0) Debug.LogWarning($"[Audio] В {HitFolder} нет клипов удара");
+        hitClips = LoadClipSet(RacketHitPath1, RacketHitPath2);
+        if (hitClips.Length == 0) Debug.LogWarning("[Audio] Не загружены клипы удара ракетки");
 
-        tableBounceClip = Resources.Load<AudioClip>(TableBouncePath);
-        if (tableBounceClip == null) Debug.LogWarning($"[Audio] Не найден клип {TableBouncePath}");
-        else tableBounceClip.LoadAudioData();
+        tableHitClip = Resources.Load<AudioClip>(TableHitPath);
+        if (tableHitClip == null) Debug.LogWarning($"[Audio] Не найден клип {TableHitPath}");
+        else tableHitClip.LoadAudioData();
 
-        femaleVoices = LoadVoicePair("female");
-        maleVoices = LoadVoicePair("male");
+        applauseClip = Resources.Load<AudioClip>(ApplausePath);
+        if (applauseClip == null) Debug.LogWarning($"[Audio] Не найден клип {ApplausePath}");
+        else applauseClip.LoadAudioData();
+
+        femaleVoices = LoadVoiceSet("female");
+        maleVoices = LoadVoiceSet("male");
 
         // Подгружаем данные заранее, чтобы первый удар не подвисал на декодировании.
         Preload(hitClips);
@@ -172,14 +180,37 @@ public class AudioManager : MonoBehaviour
         Preload(maleVoices);
     }
 
-    private static AudioClip[] LoadVoicePair(string prefix)
+    private static AudioClip[] LoadClipSet(params string[] paths)
     {
-        string path = $"{VoiceFolder}/{prefix}_";
-        AudioClip ah = Resources.Load<AudioClip>(path + "ah");
-        AudioClip uh = Resources.Load<AudioClip>(path + "uh");
-        if (ah == null || uh == null)
-            Debug.LogWarning($"[Audio] Не хватает голосовых клипов {prefix}_ah / {prefix}_uh");
-        return new[] { ah, uh };
+        var clips = new List<AudioClip>(paths.Length);
+        foreach (string path in paths)
+        {
+            AudioClip clip = Resources.Load<AudioClip>(path);
+            if (clip == null)
+            {
+                Debug.LogWarning($"[Audio] Не найден клип {path}");
+                continue;
+            }
+            clips.Add(clip);
+        }
+        return clips.ToArray();
+    }
+
+    private static AudioClip[] LoadVoiceSet(string prefix)
+    {
+        var clips = new List<AudioClip>(VoiceVariants);
+        for (int i = 1; i <= VoiceVariants; i++)
+        {
+            string path = $"{VoiceFolder}/{prefix}_{i}";
+            AudioClip clip = Resources.Load<AudioClip>(path);
+            if (clip == null)
+            {
+                Debug.LogWarning($"[Audio] Не найден голосовой клип {path}");
+                continue;
+            }
+            clips.Add(clip);
+        }
+        return clips.ToArray();
     }
 
     private static void Preload(AudioClip[] clips)
@@ -206,6 +237,12 @@ public class AudioManager : MonoBehaviour
         }
 
         menu = UnityEngine.Object.FindFirstObjectByType<MainMenuManager>();
+        gameManager = GameManager.Instance;
+        if (gameManager == null)
+            gameManager = UnityEngine.Object.FindFirstObjectByType<GameManager>();
+        if (gameManager != null)
+            gameManager.MatchFinished += HandleMatchFinished;
+
         ApplySfxVolumes();
     }
 
@@ -218,6 +255,9 @@ public class AudioManager : MonoBehaviour
             ball.OnBallLanded -= HandleBallLanded;
         }
 
+        if (gameManager != null)
+            gameManager.MatchFinished -= HandleMatchFinished;
+
         if (Instance == this) Instance = null;
     }
 
@@ -229,6 +269,10 @@ public class AudioManager : MonoBehaviour
         bool inMatch = menu != null && menu.InMatch;
         bool wantMenuMusic = !inMatch && menuMusic != null;
         bool wantMatchMusic = inMatch && matchClips != null && matchClips.Length > 0;
+
+        // Если игрок вышел в меню посреди финальных аплодисментов — не оставляем их в меню.
+        if (!inMatch && applauseSource != null && applauseSource.isPlaying)
+            applauseSource.Stop();
 
         if (inMatch)
         {
@@ -307,32 +351,33 @@ public class AudioManager : MonoBehaviour
     {
         float v = Mathf.Clamp01(SoundVolume);
         if (hitSource != null) hitSource.volume = v;
-        if (bounceSource != null) bounceSource.volume = v;
+        if (tableSource != null) tableSource.volume = v;
         if (voiceSource != null) voiceSource.volume = v;
+        if (applauseSource != null) applauseSource.volume = v;
     }
 
     private void HandleBallLanded(bool opponentSideHit)
     {
-        if (tableBounceClip == null || bounceSource == null) return;
+        if (tableHitClip == null || tableSource == null) return;
 
-        bounceSource.pitch = UnityEngine.Random.Range(0.95f, 1.05f);
-        bounceSource.PlayOneShot(tableBounceClip, TableBounceGain);
+        tableSource.pitch = UnityEngine.Random.Range(0.95f, 1.05f);
+        tableSource.PlayOneShot(tableHitClip, TableHitGain);
     }
 
     private void HandlePlayerHit(HitType hitType)
     {
         GameManager game = GameManager.Instance;
-        PlayHit(game != null ? game.PlayerSkin : null);
+        PlayHit(game != null ? game.PlayerSkin : null, ball != null && ball.IsSuperShot);
     }
 
     private void HandleBotHit(HitType hitType)
     {
         GameManager game = GameManager.Instance;
-        PlayHit(game != null ? game.BotSkin : null);
+        PlayHit(game != null ? game.BotSkin : null, ball != null && ball.IsSuperShot);
     }
 
-    /// <summary>Звук ракетки + голос персонажа, который ударил. skin == null → мужской голос.</summary>
-    private void PlayHit(CharacterSkin skin)
+    /// <summary>Звук ракетки; при суперударе — ещё и случайный голос персонажа.</summary>
+    private void PlayHit(CharacterSkin skin, bool isSuper)
     {
         if (hitClips != null && hitClips.Length > 0)
         {
@@ -341,17 +386,48 @@ public class AudioManager : MonoBehaviour
             hitSource.PlayOneShot(hit, HitGain);
         }
 
+        if (!isSuper) return;
+
         VoiceGender gender = skin != null ? skin.voiceGender : VoiceGender.Male;
         AudioClip[] voices = gender == VoiceGender.Female ? femaleVoices : maleVoices;
         if (voices == null || voices.Length == 0) return;
 
-        AudioClip voice = voices[nextVoiceIndex % voices.Length];
-        nextVoiceIndex = (nextVoiceIndex + 1) % voices.Length;
+        AudioClip voice = voices[UnityEngine.Random.Range(0, voices.Length)];
         if (voice == null) return;
 
-        // Небольшая вариация высоты, чтобы одинаковые «Ах»/«Ух» не звучали штампом.
+        // Небольшая вариация высоты, чтобы записанные голоса не звучали штампом.
         voiceSource.pitch = UnityEngine.Random.Range(0.97f, 1.04f) * (gender == VoiceGender.Male ? 0.97f : 1f);
         voiceSource.PlayOneShot(voice, VoiceGain);
+    }
+
+    private void HandleMatchFinished(bool playerWon)
+    {
+        if (!playerWon) return;
+
+        StoryManager story = StoryManager.Instance;
+        if (story == null || !story.Active || story.CurrentLevel != StoryManager.LevelCount - 1) return;
+
+        // Аплодисменты — только для текущего сюжетного матча, не для обычных матчей при активном сюжете.
+        GameManager game = GameManager.Instance;
+        if (game == null || game.MatchFlowHandler == null) return;
+
+        PlayFinalStoryApplause();
+    }
+
+    /// <summary>
+    /// Запустить аплодисменты после победы в финальном сюжетном матче.
+    /// Повторный вызов для того же матча ничего не делает.
+    /// </summary>
+    public void PlayFinalStoryApplause()
+    {
+        GameManager game = GameManager.Instance;
+        if (game == null || applauseClip == null || applauseSource == null) return;
+        if (lastApplauseMatchSerial == game.MatchSerial) return;
+
+        lastApplauseMatchSerial = game.MatchSerial;
+        applauseSource.Stop();
+        applauseSource.pitch = 1f;
+        applauseSource.PlayOneShot(applauseClip, ApplauseGain);
     }
 
     // ===== громкость (вызывается из SettingsManager) =====

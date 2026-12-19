@@ -46,7 +46,7 @@ public static class CharacterAssetBuilder
         "Standalone", "Android", "WebGL", "WindowsStoreApps", "iPhone", "tvOS"
     };
 
-    /// <summary>Скины с женским голосом при ударе (нормализованные ключи папок).</summary>
+    /// <summary>Скины с женским голосом при суперударе (нормализованные ключи папок).</summary>
     private static readonly HashSet<string> FemaleVoiceKeys = new HashSet<string>
     {
         "alice", "alternativealice", "alternativepinkgirl", "brunettegirl", "catgirl",

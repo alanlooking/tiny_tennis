@@ -138,6 +138,7 @@ public class MainMenuManager : MonoBehaviour
             return;
         }
 
+        story.ResetProgress();
         story.PrepareStory(player, 0);
         story.StartLevel(0, true);
     }

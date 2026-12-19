@@ -76,6 +76,15 @@ public class StoryManager : MonoBehaviour
         BuildOrder();
     }
 
+    /// <summary>Сбросить открытые уровни истории — новая игра снова начинается с первого.</summary>
+    public void ResetProgress()
+    {
+        MaxUnlockedLevel = 0;
+        PlayerPrefs.SetInt(PrefsKey, 0);
+        PlayerPrefs.Save();
+        Debug.Log("[Story] Прогресс истории сброшен");
+    }
+
     /// <summary>Перемешивает семь средних соперников без повторов.</summary>
     private void BuildOrder()
     {
@@ -244,8 +253,10 @@ public class StoryManager : MonoBehaviour
             return;
         }
 
-        Active = false;
         Debug.Log("[Story] История пройдена");
+        if (AudioManager.Instance != null)
+            AudioManager.Instance.PlayFinalStoryApplause();
+        Active = false;
         ShowEnding();
     }
 

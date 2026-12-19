@@ -23,7 +23,7 @@ public class CharacterSkin : ScriptableObject
     public Sprite portrait; // Портрет для кнопки выбора
 
     [Header("Голос")]
-    [Tooltip("Женским персонажам — женский голос, мужским — низкий мужской")]
+    [Tooltip("Голос при суперударе: женским персонажам — женский, мужским — мужской")]
     public VoiceGender voiceGender = VoiceGender.Male;
 
     [Header("Клипы — North (игрок)")]

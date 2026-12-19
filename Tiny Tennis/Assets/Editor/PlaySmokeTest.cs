@@ -25,6 +25,7 @@ using UnityEngine.UI;
 public static class PlaySmokeTest
 {
     private const string PrefsKey = "TT_SmokeTestStage";
+    private const string StoryPrefsKey = "Story_MaxUnlockedLevel";
     private const string ScenePath = "Assets/Scenes/SampleScene.unity";
 
     private static readonly StringBuilder report = new StringBuilder();
@@ -37,6 +38,7 @@ public static class PlaySmokeTest
     private static float waitUntilTime;
     private static int captureIndex;
     private static string captureDir;
+    private static int savedStoryMaxUnlocked;
     private static int storyPhase;
     private static bool storySawPrologue;
 
@@ -83,6 +85,7 @@ public static class PlaySmokeTest
         {
             playSeen = true;
             playStartedAt = (float)EditorApplication.timeSinceStartup;
+            savedStoryMaxUnlocked = PlayerPrefs.GetInt(StoryPrefsKey, 0);
         }
         else if ((float)EditorApplication.timeSinceStartup - playStartedAt > 120f)
         {
@@ -759,6 +762,8 @@ public static class PlaySmokeTest
     private static void Finish(int code)
     {
         EditorPrefs.DeleteKey(PrefsKey);
+        PlayerPrefs.SetInt(StoryPrefsKey, savedStoryMaxUnlocked);
+        PlayerPrefs.Save();
         Log("=== SMOKE TEST " + (code == 0 ? "PASSED" : "FAILED") + " (failures=" + failures + ") ===");
 
         try
