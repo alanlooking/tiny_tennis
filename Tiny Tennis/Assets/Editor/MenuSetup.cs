@@ -1708,7 +1708,9 @@ public static class MenuSetup
         rect.sizeDelta = size;
 
         var borderImage = root.GetComponent<Image>();
-        borderImage.color = borderColor;
+        // Корневая картинка не должна заливать окно цветом рамки: иначе
+        // полупрозрачный фон "Панели" будет смешиваться с ней, а не с игрой.
+        borderImage.color = new Color(0f, 0f, 0f, 0f);
         borderImage.raycastTarget = false;
 
         var inner = new GameObject("Panel", typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
@@ -1722,7 +1724,34 @@ public static class MenuSetup
         var fillImage = inner.GetComponent<Image>();
         fillImage.color = fillColor;
         fillImage.raycastTarget = false;
+
+        CreateBorderStrip(root.transform, "BorderTop", new Vector2(0f, 1f), new Vector2(1f, 1f),
+            new Vector2(0.5f, 1f), new Vector2(0f, border), borderColor);
+        CreateBorderStrip(root.transform, "BorderBottom", new Vector2(0f, 0f), new Vector2(1f, 0f),
+            new Vector2(0.5f, 0f), new Vector2(0f, border), borderColor);
+        CreateBorderStrip(root.transform, "BorderLeft", new Vector2(0f, 0f), new Vector2(0f, 1f),
+            new Vector2(0f, 0.5f), new Vector2(border, 0f), borderColor);
+        CreateBorderStrip(root.transform, "BorderRight", new Vector2(1f, 0f), new Vector2(1f, 1f),
+            new Vector2(1f, 0.5f), new Vector2(border, 0f), borderColor);
         return rect;
+    }
+
+    private static void CreateBorderStrip(Transform parent, string name, Vector2 anchorMin,
+        Vector2 anchorMax, Vector2 pivot, Vector2 size, Color color)
+    {
+        var stripObject = new GameObject(name, typeof(RectTransform), typeof(CanvasRenderer), typeof(Image));
+        stripObject.transform.SetParent(parent, false);
+
+        var stripRect = (RectTransform)stripObject.transform;
+        stripRect.anchorMin = anchorMin;
+        stripRect.anchorMax = anchorMax;
+        stripRect.pivot = pivot;
+        stripRect.anchoredPosition = Vector2.zero;
+        stripRect.sizeDelta = size;
+
+        var stripImage = stripObject.GetComponent<Image>();
+        stripImage.color = color;
+        stripImage.raycastTarget = false;
     }
 
     private static void AddLocalized(Text text, string key)
