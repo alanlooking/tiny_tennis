@@ -125,33 +125,21 @@ public class MainMenuManager : MonoBehaviour
     public void OpenTournamentMP() => PushAndShow(tournamentPanelMP);
     public void OpenVersusMP() => PushAndShow(versusPanelMP);
 
-    /// <summary>Story → New Game: новая история с первого уровня.</summary>
+    /// <summary>Story → New Game: новая история с первого уровня, без выбора сложности.</summary>
     public void OpenNewGame()
     {
-        if (StoryManager.Instance != null)
-        {
-            StoryManager.Instance.PendingStartLevel = 0;
-            StoryManager.Instance.PendingStoryPrologue = true;
-        }
+        StoryManager story = StoryManager.Instance;
+        if (story == null) return;
 
-        // В истории персонаж фиксированный — выбор персонажа пропускаем
-        OpenStoryDifficulty();
-    }
-
-    /// <summary>Сразу к выбору сложности с персонажем истории.</summary>
-    private void OpenStoryDifficulty()
-    {
-        pendingMode = GameMode.Story;
-        pendingSkin = StoryManager.Instance != null ? StoryManager.Instance.StoryPlayer : null;
-
-        if (pendingSkin == null)
+        CharacterSkin player = story.StoryPlayer;
+        if (player == null)
         {
             Debug.LogWarning("[MainMenu] Не назначен персонаж истории");
-            OpenCharacterSelect((int)GameMode.Story);
             return;
         }
 
-        PushAndShow(difficultyPanel);
+        story.PrepareStory(player, 0);
+        story.StartLevel(0, true);
     }
 
     /// <summary>Story → Select Level: список уровней.</summary>
@@ -169,20 +157,22 @@ public class MainMenuManager : MonoBehaviour
     /// <summary>Выбор уровня истории (кнопки панели).</summary>
     public void ChooseStoryLevel(int level)
     {
-        if (StoryManager.Instance == null) return;
+        StoryManager story = StoryManager.Instance;
+        if (story == null) return;
 
-        StoryManager.Instance.PendingStoryPrologue = false;
-
-        // Если прохождение уже идёт — просто запускаем уровень,
-        // сохраняя выбранные персонажа и сложность
-        if (StoryManager.Instance.Active)
+        if (!story.Active)
         {
-            StoryManager.Instance.StartLevel(level);
-            return;
+            CharacterSkin player = story.StoryPlayer;
+            if (player == null)
+            {
+                Debug.LogWarning("[MainMenu] Не назначен персонаж истории");
+                return;
+            }
+
+            story.PrepareStory(player, level);
         }
 
-        StoryManager.Instance.PendingStartLevel = level;
-        OpenStoryDifficulty();
+        story.StartLevel(level);
     }
 
     public void ChooseStoryLevel1() => ChooseStoryLevel(0);
@@ -284,21 +274,6 @@ public class MainMenuManager : MonoBehaviour
             case GameMode.SingleplayerTournament:
             case GameMode.SingleplayerVersus:
                 StartMatch(pendingSkin);
-                break;
-
-            case GameMode.Story:
-                if (StoryManager.Instance != null && pendingSkin == null)
-                    pendingSkin = StoryManager.Instance.StoryPlayer;
-
-                if (StoryManager.Instance != null)
-                {
-                    int startLevel = StoryManager.Instance.PendingStartLevel;
-                    bool withPrologue = StoryManager.Instance.PendingStoryPrologue && startLevel == 0;
-                    StoryManager.Instance.PendingStoryPrologue = false;
-                    StoryManager.Instance.PrepareStory(pendingSkin, pendingDifficulty, startLevel);
-                    StoryManager.Instance.StartLevel(StoryManager.Instance.CurrentLevel, withPrologue);
-                }
-                else StartMatch(pendingSkin);
                 break;
 
             case GameMode.MultiplayerTournament:

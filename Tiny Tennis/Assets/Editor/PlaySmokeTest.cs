@@ -604,7 +604,7 @@ public static class PlaySmokeTest
         stage = 8;
     }
 
-    /// <summary>История: 9 уровней, 0 и 8 — Алан, 1..7 без повторов, сложность сохраняется.</summary>
+    /// <summary>История: 9 уровней, 0 и 8 — Алан, 1..7 без повторов, сложность задаётся уровнем.</summary>
     private static void StageStory()
     {
         StoryManager story = StoryManager.Instance;
@@ -623,7 +623,16 @@ public static class PlaySmokeTest
                 return;
             }
 
-            story.PrepareStory(null, Difficulty.Medium, 0);
+            story.PrepareStory(null, 0);
+
+            Check(StoryManager.GetDifficultyForLevel(0) == Difficulty.Hard, "Уровень 1 — тяжёлая сложность");
+            bool middleEasy = true;
+            for (int i = 1; i <= 7; i++)
+            {
+                if (StoryManager.GetDifficultyForLevel(i) != Difficulty.Easy) middleEasy = false;
+            }
+            Check(middleEasy, "Уровни 2..8 — лёгкая сложность");
+            Check(StoryManager.GetDifficultyForLevel(8) == Difficulty.Medium, "Уровень 9 — средняя сложность");
 
             CharacterSkin level0 = story.GetOpponent(0);
             CharacterSkin level8 = story.GetOpponent(8);
@@ -648,10 +657,8 @@ public static class PlaySmokeTest
             menu.OpenNewGame();
 
             Check(!FindAny("CharacterSelectPanel").activeSelf, "История: выбор персонажа пропущен");
-            Check(FindAny("DifficultyPanel").activeSelf, "История: открыт выбор сложности");
-            Check(transition != null && !transition.IsBusy, "История: вступление ещё не запущено до выбора сложности");
-            Check(transition != null && !transition.IsShowingStory, "История: текст не показан до выбора сложности");
-            menu.ChooseDifficultyMedium();
+            Check(!FindAny("DifficultyPanel").activeSelf, "История: выбор сложности убран");
+            Check(transition != null && transition.IsBusy, "История: после Новой игры запущено вступление");
             storyPhase = 1;
             return;
         }
@@ -678,7 +685,7 @@ public static class PlaySmokeTest
 
         Check(GameManager.Instance != null && GameManager.Instance.MatchStarted, "История: матч уровня 0 начался");
         Check(story.Active && story.CurrentLevel == 0, "История: играем уровень 0");
-        Check(story.Difficulty == Difficulty.Medium, "История: сложность запомнена");
+        Check(story.Difficulty == Difficulty.Hard, "История: 1-й уровень идёт на тяжёлой сложности");
         Check(GameManager.Instance.BotSkin == story.GetOpponent(0), "История: соперник уровня 0 на корте");
 
         // Панель выбора уровня

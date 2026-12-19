@@ -1,0 +1,40 @@
+# Дополнительные тексты режима истории.
+# Формат: метка, затем текст до следующей метки.
+# Пустые строки внутри текста разделяют абзацы.
+
+# Перед 2 уровнем
+before2_ru
+Когда их обоих отобрали на турнир, они отреагировали по разному. Алан принимал это как должное, Паша решил еще упорнее тренироваться чтобы выиграть. Алан смеялся над Пашей и сомневался в целесообразности его участия в турнире, называл его бездарностью
+
+before2_en
+When the two of them were selected for the tournament, they reacted differently. Alan took it for granted, while Pasha decided to train even harder to win. Alan laughed at Pasha, doubted whether his participation made any sense, and called him talentless.
+
+# Перед 9 уровнем
+before9_ru
+На следующий день начался финал.
+
+before9_en
+The final began the next day.
+
+# После 9 уровня
+ending_ru
+Когда судья объявил Пашу победителем, зал взорвался аплодисментами. Он поднял кубок над головой и добился того, о чём мечтал всю жизнь.
+
+После награждения Алан подошёл к нему и сказал:
+
+— Поздравляю, чемпион.
+
+Затем юноша развернулся и ушёл.
+
+В тот день Паша впервые стал чемпионом и доказал Алану, что талант не является основой всех побед.
+
+ending_en
+When the referee announced Pasha as the winner, the hall erupted in applause. He raised the trophy above his head and achieved what he had dreamed of his whole life.
+
+After the awards ceremony, Alan walked up to him and said:
+
+— Congratulations, champion.
+
+Then the young man turned around and walked away.
+
+That day Pasha became champion for the first time and proved to Alan that talent is not the foundation of every victory.

@@ -21,8 +21,8 @@ public class StoryTransitionManager : MonoBehaviour
     private const float InputGuardSeconds = 0.15f;
     private const int StoryFontSize = 48;
     private const float StoryWidth = 1500f;
-    private const float StoryHeight = 620f;
-    private const float HintBottom = 60f;
+    private const float StoryHeight = 820f;
+    private const float HintBottom = 40f;
 
     private static readonly Color StoryColor = new Color(0.96f, 0.92f, 0.82f, 1f);
     private static readonly Color HintColor = new Color(0.70f, 0.73f, 0.78f, 1f);
@@ -46,6 +46,7 @@ public class StoryTransitionManager : MonoBehaviour
     private bool eventSystemWasActive;
     private Action actionAtBlack;
     private Action actionAfterStory;
+    private StoryTextKind currentTextKind = StoryTextKind.Prologue;
     private bool storyEnabled;
     private float fadeAlpha;
     private float wordTimer;
@@ -87,15 +88,16 @@ public class StoryTransitionManager : MonoBehaviour
         if (Instance == this) Instance = null;
     }
 
-    /// <summary>Затемнить экран, показать вступление и после него выполнить действие на чёрном экране.</summary>
-    public bool PlayStoryPrologue(Action callbackAfterStory)
+    /// <summary>Затемнить экран, показать выбранный сюжетный текст и после него выполнить действие.</summary>
+    public bool PlayStoryText(StoryTextKind kind, Action callbackAfterStory)
     {
-        if (state != State.Idle || storyData == null) return false;
+        if (state != State.Idle || storyData == null || kind == StoryTextKind.None) return false;
 
         bool russian = LanguageManager.Instance == null ||
                        LanguageManager.Instance.Current == LanguageManager.Language.Russian;
-        if (string.IsNullOrWhiteSpace(storyData.GetStory(russian))) return false;
+        if (string.IsNullOrWhiteSpace(storyData.GetText(kind, russian))) return false;
 
+        currentTextKind = kind;
         return Begin(true, callbackAfterStory);
     }
 
@@ -234,7 +236,7 @@ public class StoryTransitionManager : MonoBehaviour
         bool russian = LanguageManager.Instance == null ||
                        LanguageManager.Instance.Current == LanguageManager.Language.Russian;
         fullStoryText = storyData != null
-            ? LanguageManager.Upper(storyData.GetStory(russian))
+            ? LanguageManager.Upper(storyData.GetText(currentTextKind, russian))
             : string.Empty;
         tokens = Tokenize(fullStoryText);
         revealedTokens = tokens.Count > 0 ? 1 : 0;
@@ -381,7 +383,7 @@ public class StoryTransitionManager : MonoBehaviour
         hintRect.anchorMin = hintRect.anchorMax = new Vector2(0.5f, 0f);
         hintRect.pivot = new Vector2(0.5f, 0f);
         hintRect.anchoredPosition = new Vector2(0f, HintBottom);
-        hintRect.sizeDelta = new Vector2(1400f, 40f);
+        hintRect.sizeDelta = new Vector2(1400f, 32f);
         hintText = hintRect.gameObject.AddComponent<Text>();
         hintText.font = font;
         hintText.fontSize = 24;

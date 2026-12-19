@@ -6,7 +6,8 @@ using UnityEngine;
 ///   Уровень 0 и 8 — всегда Алан.
 ///   Уровни 1..7 — семь соперников, которые перемешиваются в каждой новой игре
 ///   без повторов.
-/// Сложность выбирается один раз в начале истории и держится до новой игры.
+/// Сложность задаётся уровнем: 0 — Hard, 8 — Medium, 1..7 — Easy.
+/// Первый уровень всегда ведёт на второй. После девятого показывается финальный текст.
 /// </summary>
 public class StoryManager : MonoBehaviour
 {
@@ -24,17 +25,11 @@ public class StoryManager : MonoBehaviour
 
     public bool Active { get; private set; }
     public int CurrentLevel { get; private set; }
-    public Difficulty Difficulty { get; private set; } = Difficulty.Medium;
+    public Difficulty Difficulty { get; private set; } = Difficulty.Hard;
     public CharacterSkin PlayerSkin { get; private set; }
 
     /// <summary>Персонаж истории (Паша).</summary>
     public CharacterSkin StoryPlayer => storyPlayer;
-
-    /// <summary>С какого уровня стартовать после выбора персонажа и сложности.</summary>
-    public int PendingStartLevel { get; set; }
-
-    /// <summary>Показывать вступление перед следующим запуском уровня (только новая игра).</summary>
-    public bool PendingStoryPrologue { get; set; }
 
     private const string PrefsKey = "Story_MaxUnlockedLevel";
 
@@ -58,14 +53,22 @@ public class StoryManager : MonoBehaviour
         for (int i = 0; i < order.Length; i++) order[i] = i;
     }
 
-    /// <summary>Готовит прохождение: фиксирует персонажа и сложность, перемешивает уровни 1..7.</summary>
-    public void PrepareStory(CharacterSkin player, Difficulty difficulty, int startLevel)
+    /// <summary>Сложность уровня: 1-й — тяжёлая, 9-й — средняя, 2–8 — лёгкая.</summary>
+    public static Difficulty GetDifficultyForLevel(int level)
+    {
+        level = Mathf.Clamp(level, 0, LevelCount - 1);
+        if (level == 0) return Difficulty.Hard;
+        if (level == LevelCount - 1) return Difficulty.Medium;
+        return Difficulty.Easy;
+    }
+
+    /// <summary>Готовит прохождение: фиксирует персонажа, перемешивает уровни 1..7.</summary>
+    public void PrepareStory(CharacterSkin player, int startLevel)
     {
         Active = true;
         PlayerSkin = player;
-        Difficulty = difficulty;
         CurrentLevel = Mathf.Clamp(startLevel, 0, LevelCount - 1);
-        PendingStartLevel = 0;
+        Difficulty = GetDifficultyForLevel(CurrentLevel);
 
         BuildOrder();
     }
@@ -124,6 +127,7 @@ public class StoryManager : MonoBehaviour
     {
         // Выше открытого уровня не пускаем
         CurrentLevel = Mathf.Clamp(level, 0, Mathf.Max(0, MaxUnlockedLevel));
+        Difficulty = GetDifficultyForLevel(CurrentLevel);
         CharacterSkin opponent = GetOpponent(CurrentLevel);
 
         Debug.Log($"[Story] Уровень {CurrentLevel} против {opponent?.displayName}");
@@ -139,10 +143,20 @@ public class StoryManager : MonoBehaviour
         Difficulty difficulty = Difficulty;
         StoryTransitionManager transition = StoryTransitionManager.Instance;
 
+        StoryTextKind textKind = StoryTextKind.None;
+        if (withPrologue)
+            textKind = StoryTextKind.Prologue;
+        else if (CurrentLevel == 1)
+            textKind = StoryTextKind.BeforeLevel2;
+        else if (CurrentLevel == LevelCount - 1)
+            textKind = StoryTextKind.BeforeLevel9;
+
         if (transition != null)
         {
             System.Action beginMatch = () => targetMenu.StartStoryMatch(player, opponent, difficulty);
-            bool started = withPrologue && transition.PlayStoryPrologue(beginMatch);
+            bool started = false;
+            if (textKind != StoryTextKind.None)
+                started = transition.PlayStoryText(textKind, beginMatch);
             if (!started) started = transition.PlayLevelTransition(beginMatch);
             if (!started)
                 Debug.LogWarning("[Story] Переход уже выполняется — запуск уровня пропущен");
@@ -152,27 +166,49 @@ public class StoryManager : MonoBehaviour
         targetMenu.StartStoryMatch(player, opponent, difficulty);
     }
 
-    /// <summary>Матч закончился: победа — следующий уровень, поражение — в меню.</summary>
+    /// <summary>Матч закончился: победа — следующий уровень, поражение — в меню (кроме первого).</summary>
     public void HandleMatchEnd(bool playerWon)
     {
-        if (!playerWon)
+        bool canAdvance = playerWon || CurrentLevel == 0;
+        if (!canAdvance)
         {
             Debug.Log($"[Story] Поражение на уровне {CurrentLevel} — прогресс сохранён");
             if (menu != null) menu.ReturnToMenu();
             return;
         }
 
-        UnlockLevel(CurrentLevel + 1);
+        if (!playerWon)
+            Debug.Log("[Story] Первый уровень засчитан независимо от результата");
 
-        if (CurrentLevel + 1 < LevelCount)
+        int nextLevel = CurrentLevel + 1;
+        if (nextLevel < LevelCount)
         {
-            StartLevel(CurrentLevel + 1);
+            UnlockLevel(nextLevel);
+            StartLevel(nextLevel);
             return;
         }
 
         Active = false;
         Debug.Log("[Story] История пройдена");
-        if (menu != null) menu.ReturnToMenu();
+        ShowEnding();
+    }
+
+    private void ShowEnding()
+    {
+        MainMenuManager targetMenu = menu;
+        StoryTransitionManager transition = StoryTransitionManager.Instance;
+
+        if (transition != null)
+        {
+            System.Action returnToMenu = () =>
+            {
+                if (targetMenu != null) targetMenu.ReturnToMenu();
+            };
+
+            if (transition.PlayStoryText(StoryTextKind.Ending, returnToMenu)) return;
+        }
+
+        if (targetMenu != null) targetMenu.ReturnToMenu();
     }
 
     public void Abort()
