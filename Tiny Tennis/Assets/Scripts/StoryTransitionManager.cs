@@ -45,6 +45,7 @@ public class StoryTransitionManager : MonoBehaviour
     private EventSystem eventSystem;
     private bool eventSystemWasActive;
     private Action actionAtBlack;
+    private Action actionAfterStory;
     private bool storyEnabled;
     private float fadeAlpha;
     private float wordTimer;
@@ -86,8 +87,8 @@ public class StoryTransitionManager : MonoBehaviour
         if (Instance == this) Instance = null;
     }
 
-    /// <summary>Затемнить экран, показать вступление и выполнить действие на чёрном экране.</summary>
-    public bool PlayStoryPrologue(Action callbackAtBlack)
+    /// <summary>Затемнить экран, показать вступление и после него выполнить действие на чёрном экране.</summary>
+    public bool PlayStoryPrologue(Action callbackAfterStory)
     {
         if (state != State.Idle || storyData == null) return false;
 
@@ -95,7 +96,7 @@ public class StoryTransitionManager : MonoBehaviour
                        LanguageManager.Instance.Current == LanguageManager.Language.Russian;
         if (string.IsNullOrWhiteSpace(storyData.GetStory(russian))) return false;
 
-        return Begin(true, callbackAtBlack);
+        return Begin(true, callbackAfterStory);
     }
 
     /// <summary>Плавно затемнить экран, выполнить запуск уровня на чёрном и вернуть изображение.</summary>
@@ -121,6 +122,10 @@ public class StoryTransitionManager : MonoBehaviour
             if (storyText != null) storyText.gameObject.SetActive(false);
             if (hintText != null) hintText.gameObject.SetActive(false);
             state = State.FadeOut;
+
+            Action callback = actionAfterStory;
+            actionAfterStory = null;
+            if (callback != null) callback();
         }
     }
 
@@ -129,7 +134,8 @@ public class StoryTransitionManager : MonoBehaviour
         if (state != State.Idle) return false;
 
         storyEnabled = showStory;
-        actionAtBlack = callbackAtBlack;
+        actionAtBlack = showStory ? null : callbackAtBlack;
+        actionAfterStory = showStory ? callbackAtBlack : null;
         fadeAlpha = 0f;
         wordTimer = 0f;
         revealedTokens = 0;
@@ -163,7 +169,6 @@ public class StoryTransitionManager : MonoBehaviour
                     if (storyEnabled)
                     {
                         BeginStory();
-                        if (callback != null) callback();
                     }
                     else
                     {
@@ -228,7 +233,9 @@ public class StoryTransitionManager : MonoBehaviour
     {
         bool russian = LanguageManager.Instance == null ||
                        LanguageManager.Instance.Current == LanguageManager.Language.Russian;
-        fullStoryText = storyData != null ? storyData.GetStory(russian) : string.Empty;
+        fullStoryText = storyData != null
+            ? LanguageManager.Upper(storyData.GetStory(russian))
+            : string.Empty;
         tokens = Tokenize(fullStoryText);
         revealedTokens = tokens.Count > 0 ? 1 : 0;
         wordTimer = 0f;
@@ -300,6 +307,7 @@ public class StoryTransitionManager : MonoBehaviour
     {
         state = State.Idle;
         actionAtBlack = null;
+        actionAfterStory = null;
         storyEnabled = false;
         tokens = null;
         fullStoryText = string.Empty;

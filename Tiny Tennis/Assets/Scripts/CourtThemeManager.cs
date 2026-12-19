@@ -34,6 +34,11 @@ public class CourtThemeManager : MonoBehaviour
     private const float TableSizePxY = 121f;
     private const float TableWorldWidth = 3f;
     private const float TableWorldHeight = 5f;
+    private const float TableShakeDuration = 0.22f;
+    private const float TableShakeAmplitude = 0.016f;
+    private const int NetStartRow = 57;
+    private const int NetEndRow = 63;
+    private const int TableTextureRows = 121;
 
     private sealed class Theme
     {
@@ -54,7 +59,18 @@ public class CourtThemeManager : MonoBehaviour
     private Camera cam;
     private Vector3 cameraRestPosition;
     private SpriteRenderer backgroundRenderer;
-    private SpriteRenderer tableRenderer;
+    private Transform tableRoot;
+    private SpriteRenderer tableBottomRenderer;
+    private SpriteRenderer tableNetRenderer;
+    private SpriteRenderer tableTopRenderer;
+    private Sprite tableBottomSprite;
+    private Sprite tableNetSprite;
+    private Sprite tableTopSprite;
+    private Ball ball;
+    private float bottomShakeElapsed = -1f;
+    private float topShakeElapsed = -1f;
+    private Vector3 bottomHalfRestPosition;
+    private Vector3 topHalfRestPosition;
     private SpriteRenderer originalTableRenderer;
     private SpriteRenderer originalNetRenderer;
     private int appliedSerial = -1;
@@ -124,9 +140,10 @@ public class CourtThemeManager : MonoBehaviour
         GameObject tableVisualObject = new GameObject("CourtTableVisual");
         tableVisualObject.transform.SetParent(transform, false);
         tableVisualObject.transform.localPosition = Vector3.zero;
-        tableRenderer = tableVisualObject.AddComponent<SpriteRenderer>();
-        tableRenderer.sortingOrder = TableSortingOrder;
-        tableRenderer.color = Color.white;
+        tableRoot = tableVisualObject.transform;
+        tableBottomRenderer = CreateTablePart("TableBottom", tableRoot);
+        tableNetRenderer = CreateTablePart("TableNet", tableRoot);
+        tableTopRenderer = CreateTablePart("TableTop", tableRoot);
 
         cam = Camera.main;
         if (cam == null) cam = UnityEngine.Object.FindFirstObjectByType<Camera>();
@@ -138,15 +155,60 @@ public class CourtThemeManager : MonoBehaviour
         if (GameManager.Instance != null) appliedSerial = GameManager.Instance.MatchSerial;
     }
 
+    private void Start()
+    {
+        if (ball == null) ball = UnityEngine.Object.FindFirstObjectByType<Ball>();
+        if (ball != null) ball.OnBallLanded += HandleBallLanded;
+        else Debug.LogWarning("[Court] Мяч не найден — подрагивание стола не будет работать");
+    }
+
+    private void OnDestroy()
+    {
+        if (ball != null) ball.OnBallLanded -= HandleBallLanded;
+        if (Instance == this) Instance = null;
+        DestroyTableSprites();
+    }
+
     private void Update()
     {
         GameManager game = GameManager.Instance;
-        if (game == null) return;
-        if (game.MatchSerial == appliedSerial) return;
+        if (game != null && game.MatchSerial != appliedSerial)
+        {
+            appliedSerial = game.MatchSerial;
+            int index = Mathf.Max(0, game.MatchSerial - 1) % themes.Length;
+            ApplyTheme(index);
+        }
 
-        appliedSerial = game.MatchSerial;
-        int index = Mathf.Max(0, game.MatchSerial - 1) % themes.Length;
-        ApplyTheme(index);
+        UpdateTableShake(Time.deltaTime);
+    }
+
+    private void HandleBallLanded(bool opponentSideHit)
+    {
+        if (opponentSideHit) topShakeElapsed = 0f;
+        else bottomShakeElapsed = 0f;
+    }
+
+    private void UpdateTableShake(float deltaTime)
+    {
+        UpdateHalfShake(tableTopRenderer, ref topShakeElapsed, topHalfRestPosition, deltaTime);
+        UpdateHalfShake(tableBottomRenderer, ref bottomShakeElapsed, bottomHalfRestPosition, deltaTime);
+    }
+
+    private static void UpdateHalfShake(SpriteRenderer renderer, ref float elapsed, Vector3 rest, float deltaTime)
+    {
+        if (renderer == null || elapsed < 0f) return;
+
+        elapsed += deltaTime;
+        if (elapsed >= TableShakeDuration)
+        {
+            elapsed = -1f;
+            renderer.transform.localPosition = rest;
+            return;
+        }
+
+        float damping = 1f - elapsed / TableShakeDuration;
+        Vector2 offset = UnityEngine.Random.insideUnitCircle * (TableShakeAmplitude * damping);
+        renderer.transform.localPosition = rest + new Vector3(offset.x, offset.y, 0f);
     }
 
     private void LateUpdate()
@@ -195,18 +257,19 @@ public class CourtThemeManager : MonoBehaviour
                 Debug.LogWarning($"[Court] Не найден фон темы: {theme.Name}");
         }
 
-        if (tableRenderer != null && theme.Table != null)
+        if (tableTopRenderer != null && tableBottomRenderer != null && tableNetRenderer != null &&
+            theme.Table != null)
         {
-            tableRenderer.sprite = theme.Table;
+            SetupTableParts(theme.Table);
 
             // Подгоняем спрайт так, чтобы игровая поверхность 64×107 px
             // заняла ровно 3×5 мировых единиц — как старый коллайдер стола.
             Vector2 native = theme.Table.bounds.size;
             float playingWidth = native.x * (TableSurfaceWidthPx / TableSizePxX);
             float playingHeight = native.y * (TableSurfaceHeightPx / TableSizePxY);
-            if (playingWidth > 0.0001f && playingHeight > 0.0001f)
+            if (playingWidth > 0.0001f && playingHeight > 0.0001f && tableRoot != null)
             {
-                tableRenderer.transform.localScale = new Vector3(
+                tableRoot.localScale = new Vector3(
                     TableWorldWidth / playingWidth,
                     TableWorldHeight / playingHeight,
                     1f);
@@ -216,11 +279,92 @@ public class CourtThemeManager : MonoBehaviour
             if (originalTableRenderer != null) originalTableRenderer.enabled = false;
             if (originalNetRenderer != null) originalNetRenderer.enabled = false;
         }
-        else if (tableRenderer != null)
+        else if (tableTopRenderer != null)
         {
             Debug.LogWarning($"[Court] Не найдена столешница темы: {theme.Name}");
         }
 
         Debug.Log($"[Court] Оформление: {theme.Name}");
+    }
+
+    private static SpriteRenderer CreateTablePart(string name, Transform parent)
+    {
+        var go = new GameObject(name, typeof(SpriteRenderer));
+        go.transform.SetParent(parent, false);
+        var renderer = go.GetComponent<SpriteRenderer>();
+        renderer.sortingOrder = TableSortingOrder;
+        renderer.color = Color.white;
+        return renderer;
+    }
+
+    /// <summary>
+    /// Делит столешницу на нижнюю половину, сетку и верхнюю половину, чтобы стороны
+    /// могли подрагивать независимо, а сетка оставалась на месте.
+    /// </summary>
+    private void SetupTableParts(Sprite source)
+    {
+        if (source == null || source.texture == null)
+        {
+            DestroyTableSprites();
+            return;
+        }
+
+        DestroyTableSprites();
+
+        Rect rect = source.textureRect;
+        float ppu = source.pixelsPerUnit;
+        int netStart = Mathf.RoundToInt(rect.height * (NetStartRow / (float)TableTextureRows));
+        int netEnd = Mathf.RoundToInt(rect.height * (NetEndRow / (float)TableTextureRows));
+        netStart = Mathf.Clamp(netStart, 1, Mathf.Max(1, (int)rect.height - 2));
+        netEnd = Mathf.Clamp(netEnd, netStart + 1, (int)rect.height - 1);
+
+        Rect bottomRect = new Rect(rect.x, rect.y, rect.width, netStart);
+        Rect netRect = new Rect(rect.x, rect.y + netStart, rect.width, netEnd - netStart);
+        Rect topRect = new Rect(rect.x, rect.y + netEnd, rect.width, rect.height - netEnd);
+
+        tableBottomSprite = Sprite.Create(source.texture, bottomRect, new Vector2(0.5f, 0.5f), ppu);
+        tableNetSprite = Sprite.Create(source.texture, netRect, new Vector2(0.5f, 0.5f), ppu);
+        tableTopSprite = Sprite.Create(source.texture, topRect, new Vector2(0.5f, 0.5f), ppu);
+        tableBottomSprite.name = source.name + "_bottom";
+        tableNetSprite.name = source.name + "_net";
+        tableTopSprite.name = source.name + "_top";
+
+        tableBottomRenderer.sprite = tableBottomSprite;
+        tableNetRenderer.sprite = tableNetSprite;
+        tableTopRenderer.sprite = tableTopSprite;
+
+        Vector2 center = rect.center;
+        SetPartPosition(tableBottomRenderer, bottomRect.center, center, ppu);
+        SetPartPosition(tableNetRenderer, netRect.center, center, ppu);
+        SetPartPosition(tableTopRenderer, topRect.center, center, ppu);
+
+        bottomHalfRestPosition = tableBottomRenderer.transform.localPosition;
+        topHalfRestPosition = tableTopRenderer.transform.localPosition;
+        bottomShakeElapsed = -1f;
+        topShakeElapsed = -1f;
+    }
+
+    private static void SetPartPosition(SpriteRenderer renderer, Vector2 partCenterPx,
+        Vector2 fullCenterPx, float pixelsPerUnit)
+    {
+        Vector2 local = (partCenterPx - fullCenterPx) / pixelsPerUnit;
+        renderer.transform.localPosition = new Vector3(local.x, local.y, 0f);
+    }
+
+    private void DestroyTableSprites()
+    {
+        if (tableBottomRenderer != null) tableBottomRenderer.sprite = null;
+        if (tableNetRenderer != null) tableNetRenderer.sprite = null;
+        if (tableTopRenderer != null) tableTopRenderer.sprite = null;
+
+        if (tableBottomSprite != null) Destroy(tableBottomSprite);
+        if (tableNetSprite != null) Destroy(tableNetSprite);
+        if (tableTopSprite != null) Destroy(tableTopSprite);
+
+        tableBottomSprite = null;
+        tableNetSprite = null;
+        tableTopSprite = null;
+        bottomShakeElapsed = -1f;
+        topShakeElapsed = -1f;
     }
 }

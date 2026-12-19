@@ -128,13 +128,10 @@ public class MainMenuManager : MonoBehaviour
     /// <summary>Story → New Game: новая история с первого уровня.</summary>
     public void OpenNewGame()
     {
-        if (StoryManager.Instance != null) StoryManager.Instance.PendingStartLevel = 0;
-
-        StoryTransitionManager transition = StoryTransitionManager.Instance;
-        if (transition != null)
+        if (StoryManager.Instance != null)
         {
-            if (transition.IsBusy) return;
-            if (transition.PlayStoryPrologue(OpenStoryDifficulty)) return;
+            StoryManager.Instance.PendingStartLevel = 0;
+            StoryManager.Instance.PendingStoryPrologue = true;
         }
 
         // В истории персонаж фиксированный — выбор персонажа пропускаем
@@ -173,6 +170,8 @@ public class MainMenuManager : MonoBehaviour
     public void ChooseStoryLevel(int level)
     {
         if (StoryManager.Instance == null) return;
+
+        StoryManager.Instance.PendingStoryPrologue = false;
 
         // Если прохождение уже идёт — просто запускаем уровень,
         // сохраняя выбранные персонажа и сложность
@@ -292,8 +291,13 @@ public class MainMenuManager : MonoBehaviour
                     pendingSkin = StoryManager.Instance.StoryPlayer;
 
                 if (StoryManager.Instance != null)
-                    StoryManager.Instance.PrepareStory(pendingSkin, pendingDifficulty, StoryManager.Instance.PendingStartLevel);
-                if (StoryManager.Instance != null) StoryManager.Instance.StartLevel(StoryManager.Instance.CurrentLevel);
+                {
+                    int startLevel = StoryManager.Instance.PendingStartLevel;
+                    bool withPrologue = StoryManager.Instance.PendingStoryPrologue && startLevel == 0;
+                    StoryManager.Instance.PendingStoryPrologue = false;
+                    StoryManager.Instance.PrepareStory(pendingSkin, pendingDifficulty, startLevel);
+                    StoryManager.Instance.StartLevel(StoryManager.Instance.CurrentLevel, withPrologue);
+                }
                 else StartMatch(pendingSkin);
                 break;
 

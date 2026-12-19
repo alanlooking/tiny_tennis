@@ -5,6 +5,7 @@ using UnityEngine;
 /// Звук игры:
 ///   • музыка: в меню — один ускоренный трек, в матче — случайный из шести обработанных треков (тихо);
 ///   • удар ракеткой по мячу (3 варианта);
+///   • удар мяча о стол;
 ///   • голос при ударе: «Ах» / «Ух» женским или низким мужским тоном.
 ///
 /// Компонент не нужно вешать в сцену: он создаётся сам при запуске сцены.
@@ -22,6 +23,7 @@ public class AudioManager : MonoBehaviour
     private const string MenuMusicPath = "Audio/Music/new_music_menu";
     private const string MatchMusicFolder = "Audio/Music/Match";
     private const string HitFolder = "Audio/SFX";
+    private const string TableBouncePath = "Audio/Table/table_bounce";
     private const string VoiceFolder = "Audio/Voice";
 
     // Итоговая громкость = ползунок * множитель. Музыка тише эффектов.
@@ -29,6 +31,7 @@ public class AudioManager : MonoBehaviour
     // В матче музыка намеренно сильно приглушена: примерно на 12 дБ тише меню.
     private const float MatchMusicGain = 0.14f;
     private const float HitGain = 0.85f;
+    private const float TableBounceGain = 0.7f;
     // Голоса «Ах»/«Ух» пока приглушены, чтобы отчётливо слышать удар ракетки.
     // Вернуть прежнюю громкость: VoiceGain = 0.62f.
     private const float VoiceGain = 0.12f;
@@ -53,11 +56,13 @@ public class AudioManager : MonoBehaviour
     private AudioSource menuMusicSource;
     private AudioSource matchMusicSource;
     private AudioSource hitSource;
+    private AudioSource bounceSource;
     private AudioSource voiceSource;
 
     private AudioClip menuMusic;
     private AudioClip[] matchClips;
     private AudioClip[] hitClips;
+    private AudioClip tableBounceClip;
     private AudioClip[] femaleVoices;
     private AudioClip[] maleVoices;
 
@@ -100,6 +105,10 @@ public class AudioManager : MonoBehaviour
         hitSource = gameObject.AddComponent<AudioSource>();
         hitSource.playOnAwake = false;
         hitSource.spatialBlend = 0f;
+
+        bounceSource = gameObject.AddComponent<AudioSource>();
+        bounceSource.playOnAwake = false;
+        bounceSource.spatialBlend = 0f;
 
         voiceSource = gameObject.AddComponent<AudioSource>();
         voiceSource.playOnAwake = false;
@@ -150,6 +159,10 @@ public class AudioManager : MonoBehaviour
         hitClips = hits.ToArray();
         if (hitClips.Length == 0) Debug.LogWarning($"[Audio] В {HitFolder} нет клипов удара");
 
+        tableBounceClip = Resources.Load<AudioClip>(TableBouncePath);
+        if (tableBounceClip == null) Debug.LogWarning($"[Audio] Не найден клип {TableBouncePath}");
+        else tableBounceClip.LoadAudioData();
+
         femaleVoices = LoadVoicePair("female");
         maleVoices = LoadVoicePair("male");
 
@@ -185,6 +198,7 @@ public class AudioManager : MonoBehaviour
         {
             ball.OnPlayerHit += HandlePlayerHit;
             ball.OnBotHit += HandleBotHit;
+            ball.OnBallLanded += HandleBallLanded;
         }
         else
         {
@@ -201,6 +215,7 @@ public class AudioManager : MonoBehaviour
         {
             ball.OnPlayerHit -= HandlePlayerHit;
             ball.OnBotHit -= HandleBotHit;
+            ball.OnBallLanded -= HandleBallLanded;
         }
 
         if (Instance == this) Instance = null;
@@ -292,7 +307,16 @@ public class AudioManager : MonoBehaviour
     {
         float v = Mathf.Clamp01(SoundVolume);
         if (hitSource != null) hitSource.volume = v;
+        if (bounceSource != null) bounceSource.volume = v;
         if (voiceSource != null) voiceSource.volume = v;
+    }
+
+    private void HandleBallLanded(bool opponentSideHit)
+    {
+        if (tableBounceClip == null || bounceSource == null) return;
+
+        bounceSource.pitch = UnityEngine.Random.Range(0.95f, 1.05f);
+        bounceSource.PlayOneShot(tableBounceClip, TableBounceGain);
     }
 
     private void HandlePlayerHit(HitType hitType)

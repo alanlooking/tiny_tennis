@@ -33,6 +33,9 @@ public class StoryManager : MonoBehaviour
     /// <summary>С какого уровня стартовать после выбора персонажа и сложности.</summary>
     public int PendingStartLevel { get; set; }
 
+    /// <summary>Показывать вступление перед следующим запуском уровня (только новая игра).</summary>
+    public bool PendingStoryPrologue { get; set; }
+
     private const string PrefsKey = "Story_MaxUnlockedLevel";
 
     private readonly int[] order = new int[LevelCount];
@@ -117,7 +120,7 @@ public class StoryManager : MonoBehaviour
     }
 
     /// <summary>Запускает матч указанного уровня.</summary>
-    public void StartLevel(int level)
+    public void StartLevel(int level, bool withPrologue = false)
     {
         // Выше открытого уровня не пускаем
         CurrentLevel = Mathf.Clamp(level, 0, Mathf.Max(0, MaxUnlockedLevel));
@@ -138,7 +141,10 @@ public class StoryManager : MonoBehaviour
 
         if (transition != null)
         {
-            if (!transition.PlayLevelTransition(() => targetMenu.StartStoryMatch(player, opponent, difficulty)))
+            System.Action beginMatch = () => targetMenu.StartStoryMatch(player, opponent, difficulty);
+            bool started = withPrologue && transition.PlayStoryPrologue(beginMatch);
+            if (!started) started = transition.PlayLevelTransition(beginMatch);
+            if (!started)
                 Debug.LogWarning("[Story] Переход уже выполняется — запуск уровня пропущен");
             return;
         }

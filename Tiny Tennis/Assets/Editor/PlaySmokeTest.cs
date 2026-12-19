@@ -644,7 +644,14 @@ public static class PlaySmokeTest
             // Полный запуск истории через меню; вступление истории идёт асинхронно.
             MainMenuManager menu = MainMenuManager.Instance;
             menu.ReturnToMenu();
+            menu.OpenStory();
             menu.OpenNewGame();
+
+            Check(!FindAny("CharacterSelectPanel").activeSelf, "История: выбор персонажа пропущен");
+            Check(FindAny("DifficultyPanel").activeSelf, "История: открыт выбор сложности");
+            Check(transition != null && !transition.IsBusy, "История: вступление ещё не запущено до выбора сложности");
+            Check(transition != null && !transition.IsShowingStory, "История: текст не показан до выбора сложности");
+            menu.ChooseDifficultyMedium();
             storyPhase = 1;
             return;
         }
@@ -662,21 +669,6 @@ public static class PlaySmokeTest
             }
 
             Check(storySawPrologue, "История: показан вступительный текст новой игры");
-            Check(!FindAny("CharacterSelectPanel").activeSelf, "История: выбор персонажа пропущен");
-            Check(FindAny("DifficultyPanel").activeSelf, "История: открыт выбор сложности");
-            MainMenuManager.Instance.ChooseDifficultyMedium();
-            storyPhase = 2;
-            return;
-        }
-
-        if (transition != null && transition.IsBusy)
-        {
-            if (transition.IsShowingStory)
-            {
-                Check(false, "История: текст не должен повторяться между уровнями");
-                transition.Advance();
-            }
-            return;
         }
 
         Check(story.StoryPlayer != null && story.StoryPlayer.name == "BlondeguySkin",
