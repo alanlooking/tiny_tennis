@@ -75,6 +75,7 @@ public class CourtThemeManager : MonoBehaviour
     private SpriteRenderer originalNetRenderer;
     private int appliedSerial = -1;
     private int currentTheme = -1;
+    private int pendingTheme = -1;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
     private static void Bootstrap()
@@ -175,7 +176,16 @@ public class CourtThemeManager : MonoBehaviour
         if (game != null && game.MatchSerial != appliedSerial)
         {
             appliedSerial = game.MatchSerial;
-            int index = Mathf.Max(0, game.MatchSerial - 1) % themes.Length;
+            int index;
+            if (pendingTheme >= 0)
+            {
+                index = pendingTheme;
+                pendingTheme = -1;
+            }
+            else
+            {
+                index = Mathf.Max(0, game.MatchSerial - 1) % themes.Length;
+            }
             ApplyTheme(index);
         }
 
@@ -242,6 +252,19 @@ public class CourtThemeManager : MonoBehaviour
         ApplyTheme(index);
     }
 
+    /// <summary>Применить указанную тему к следующему матчу (после увеличения MatchSerial).</summary>
+    public void SetNextTheme(int index)
+    {
+        if (themes == null || themes.Length == 0)
+        {
+            pendingTheme = -1;
+            return;
+        }
+
+        pendingTheme = ((index % themes.Length) + themes.Length) % themes.Length;
+    }
+
+    public int ThemeCount => themes != null ? themes.Length : 0;
     public int CurrentThemeIndex => currentTheme;
 
     private void ApplyTheme(int index)

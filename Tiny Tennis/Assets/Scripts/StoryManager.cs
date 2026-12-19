@@ -8,6 +8,7 @@ using UnityEngine;
 ///   без повторов.
 /// Сложность задаётся уровнем: 0 — Hard, 8 — Medium, 1..7 — Easy.
 /// Первый уровень всегда ведёт на второй. После девятого показывается финальный текст.
+/// Карты фиксируются на одну историю и перемешиваются при начале новой игры.
 /// </summary>
 public class StoryManager : MonoBehaviour
 {
@@ -34,6 +35,7 @@ public class StoryManager : MonoBehaviour
     private const string PrefsKey = "Story_MaxUnlockedLevel";
 
     private readonly int[] order = new int[LevelCount];
+    private readonly int[] themeOrder = new int[LevelCount];
 
     /// <summary>Самый дальний открытый уровень (0..8). Хранится между запусками.</summary>
     public int MaxUnlockedLevel { get; private set; }
@@ -51,6 +53,7 @@ public class StoryManager : MonoBehaviour
         MaxUnlockedLevel = Mathf.Clamp(PlayerPrefs.GetInt(PrefsKey, 0), 0, LevelCount - 1);
 
         for (int i = 0; i < order.Length; i++) order[i] = i;
+        for (int i = 0; i < themeOrder.Length; i++) themeOrder[i] = 0;
     }
 
     /// <summary>Сложность уровня: 1-й — тяжёлая, 9-й — средняя, 2–8 — лёгкая.</summary>
@@ -92,6 +95,52 @@ public class StoryManager : MonoBehaviour
         for (int i = 0; i < middle.Count; i++) order[1 + i] = middle[i];
 
         Debug.Log("[Story] Порядок уровней: " + string.Join(", ", order));
+        BuildCourtOrder();
+    }
+
+    /// <summary>Перемешивает карты на новую историю: все темы по разу и ещё одна для финала.</summary>
+    private void BuildCourtOrder()
+    {
+        int themeCount = CourtThemeManager.Instance != null ? CourtThemeManager.Instance.ThemeCount : 8;
+        if (themeCount <= 0) themeCount = 8;
+
+        var themes = new List<int>(themeCount);
+        for (int i = 0; i < themeCount; i++) themes.Add(i);
+
+        for (int i = 0; i < themes.Count; i++)
+        {
+            int j = Random.Range(i, themes.Count);
+            (themes[i], themes[j]) = (themes[j], themes[i]);
+        }
+
+        for (int level = 0; level < LevelCount; level++)
+        {
+            if (level < themes.Count)
+            {
+                themeOrder[level] = themes[level];
+                continue;
+            }
+
+            int pick = themes[0];
+            if (themeCount > 1)
+            {
+                do
+                {
+                    pick = Random.Range(0, themeCount);
+                } while (pick == themeOrder[level - 1]);
+            }
+
+            themeOrder[level] = pick;
+        }
+
+        Debug.Log("[Story] Порядок карт: " + string.Join(", ", themeOrder));
+    }
+
+    /// <summary>Индекс карты (темы) для уровня истории.</summary>
+    public int GetThemeForLevel(int level)
+    {
+        level = Mathf.Clamp(level, 0, LevelCount - 1);
+        return themeOrder[level];
     }
 
     /// <summary>Уровень открыт? Выбирать можно только пройденные и следующий за ними.</summary>
@@ -142,6 +191,14 @@ public class StoryManager : MonoBehaviour
         CharacterSkin player = PlayerSkin;
         Difficulty difficulty = Difficulty;
         StoryTransitionManager transition = StoryTransitionManager.Instance;
+        int themeIndex = GetThemeForLevel(CurrentLevel);
+
+        System.Action beginMatch = () =>
+        {
+            if (CourtThemeManager.Instance != null)
+                CourtThemeManager.Instance.SetNextTheme(themeIndex);
+            targetMenu.StartStoryMatch(player, opponent, difficulty);
+        };
 
         StoryTextKind textKind = StoryTextKind.None;
         if (withPrologue)
@@ -153,7 +210,6 @@ public class StoryManager : MonoBehaviour
 
         if (transition != null)
         {
-            System.Action beginMatch = () => targetMenu.StartStoryMatch(player, opponent, difficulty);
             bool started = false;
             if (textKind != StoryTextKind.None)
                 started = transition.PlayStoryText(textKind, beginMatch);
@@ -163,7 +219,7 @@ public class StoryManager : MonoBehaviour
             return;
         }
 
-        targetMenu.StartStoryMatch(player, opponent, difficulty);
+        beginMatch();
     }
 
     /// <summary>Матч закончился: победа — следующий уровень, поражение — в меню (кроме первого).</summary>

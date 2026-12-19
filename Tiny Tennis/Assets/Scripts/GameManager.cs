@@ -52,6 +52,8 @@ public class GameManager : MonoBehaviour
     private BotController bot;
     private RuntimeAnimatorController baseController;
     private bool isRoundEnding;
+    private Coroutine roundResetRoutine;
+    private Coroutine finishMatchRoutine;
 
     private void Awake()
     {
@@ -128,6 +130,8 @@ public class GameManager : MonoBehaviour
 
     public void StartNewMatch()
     {
+        StopPendingCoroutines();
+
         MatchStarted = true;
         MatchSerial++;
         isRoundEnding = false;
@@ -151,6 +155,8 @@ public class GameManager : MonoBehaviour
 
     public void StopMatch()
     {
+        StopPendingCoroutines();
+
         MatchStarted = false;
         isRoundEnding = false;
 
@@ -158,6 +164,57 @@ public class GameManager : MonoBehaviour
         if (ball != null) ball.StopAndHide();
 
         UpdateUI();
+    }
+
+    /// <summary>
+    /// Отладка: мгновенно засчитать текущий сюжетный матч победой игрока
+    /// и сразу передать управление StoryManager (без задержки финиша).
+    /// </summary>
+    public bool DebugCompleteStoryLevel()
+    {
+        if (!MatchStarted || isRoundEnding || MatchFlowHandler == null) return false;
+
+        StopPendingCoroutines();
+        MatchStarted = false;
+        isRoundEnding = false;
+
+        if (ball == null) ball = FindFirstObjectByType<Ball>();
+        if (ball != null) ball.StopAndHide();
+
+        Action<bool> handler = MatchFlowHandler;
+        MatchFlowHandler = null;
+        handler(true);
+        return true;
+    }
+
+    /// <summary>Перезапустить текущий матч с теми же игроками и сложностью.</summary>
+    public bool CanRestartMatch =>
+        PlayerSkin != null && BotSkin != null && (MatchStarted || isRoundEnding);
+
+    public bool RestartMatch()
+    {
+        if (!CanRestartMatch) return false;
+
+        CharacterSkin player = PlayerSkin;
+        CharacterSkin opponent = BotSkin;
+        Difficulty difficulty = MatchDifficulty;
+        StartMatch(player, opponent, difficulty);
+        return true;
+    }
+
+    private void StopPendingCoroutines()
+    {
+        if (roundResetRoutine != null)
+        {
+            StopCoroutine(roundResetRoutine);
+            roundResetRoutine = null;
+        }
+
+        if (finishMatchRoutine != null)
+        {
+            StopCoroutine(finishMatchRoutine);
+            finishMatchRoutine = null;
+        }
     }
 
     public void ScorePoint(bool playerWonPoint)
@@ -188,11 +245,11 @@ public class GameManager : MonoBehaviour
         if (IsMatchWon(out bool playerWon))
         {
             isRoundEnding = true;
-            StartCoroutine(FinishMatchRoutine(playerWon));
+            finishMatchRoutine = StartCoroutine(FinishMatchRoutine(playerWon));
         }
         else
         {
-            StartCoroutine(ResetRoundWithDelay(1.0f));
+            roundResetRoutine = StartCoroutine(ResetRoundWithDelay(1.0f));
         }
     }
 
@@ -249,6 +306,7 @@ public class GameManager : MonoBehaviour
     private IEnumerator ResetRoundWithDelay(float delay)
     {
         yield return new WaitForSeconds(delay);
+        roundResetRoutine = null;
 
         if (!MatchStarted) yield break;
 
@@ -270,6 +328,7 @@ public class GameManager : MonoBehaviour
 
         MatchStarted = false;
         isRoundEnding = false;
+        finishMatchRoutine = null;
 
         if (ball == null) ball = FindFirstObjectByType<Ball>();
         if (ball != null) ball.StopAndHide();

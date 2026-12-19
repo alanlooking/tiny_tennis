@@ -1186,16 +1186,20 @@ public static class MenuSetup
         Text pauseTitle = CreateText(content, "Пауза", 52, new Vector2(600, 76), textProto, "pause", TextAnchor.MiddleCenter);
         pauseTitle.color = Color.white;
         AddOutline(pauseTitle.gameObject);
+        Place(pauseTitle.rectTransform, new Vector2(0f, 210f));
 
         // Кнопки — по центру
         Button resume = CreateButton(content, "resume", "Button \"Resume\"", ButtonSize, null, pause.Close);
         Place(resume.GetComponent<RectTransform>(), new Vector2(0f, 90f));
 
+        Button restart = CreateButton(content, "restart", "Button \"Restart\"", ButtonSize, null, menu.RestartCurrentMatch);
+        Place(restart.GetComponent<RectTransform>(), new Vector2(0f, -10f));
+
         Button settings = CreateButton(content, "settings", "Button \"Settings\"", ButtonSize, null, menu.OpenPauseSettings);
-        Place(settings.GetComponent<RectTransform>(), new Vector2(0f, -10f));
+        Place(settings.GetComponent<RectTransform>(), new Vector2(0f, -110f));
 
         Button mainMenu = CreateButton(content, "main_menu", "Button \"Main Menu\"", ButtonSize, null, menu.PauseToMainMenu);
-        Place(mainMenu.GetComponent<RectTransform>(), new Vector2(0f, -110f));
+        Place(mainMenu.GetComponent<RectTransform>(), new Vector2(0f, -210f));
 
         // Гайд — сбоку, справа от кнопок
         Text controlsTitle = CreateText(content, "Управление", 28, new Vector2(520, 38), textProto, "controls_title", TextAnchor.MiddleLeft);

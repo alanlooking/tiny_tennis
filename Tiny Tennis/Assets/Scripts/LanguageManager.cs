@@ -88,6 +88,7 @@ public class LanguageManager : MonoBehaviour
                 case "press_space": return "Нажмите SPACE, чтобы продолжить";
                 case "pause": return "Пауза";
                 case "resume": return "Продолжить";
+                case "restart": return "Заново";
                 case "main_menu": return "Главное меню";
                 case "controls_title": return "Управление";
                 case "controls_text": return "Пробел — подача\n1 — прямой удар\n2 — кручёный удар\n3 — суперудар (когда полоска заряжена)\nEsc — пауза / назад";
@@ -143,6 +144,7 @@ public class LanguageManager : MonoBehaviour
             case "press_space": return "Press SPACE to continue";
             case "pause": return "Paused";
             case "resume": return "Resume";
+            case "restart": return "Restart";
             case "main_menu": return "Main Menu";
             case "controls_title": return "Controls";
             case "controls_text": return "Space — serve\n1 — straight hit\n2 — spin hit\n3 — super shot (when bar is full)\nEsc — pause / back";

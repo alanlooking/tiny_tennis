@@ -30,6 +30,7 @@ public class MatchIntroManager : MonoBehaviour
     private Text hintText;
 
     private bool isShowing;
+    private bool skipNextIntro;
     private bool resumeInLateUpdate;
     private bool initialized;
     private int appliedSerial = -1;
@@ -80,7 +81,10 @@ public class MatchIntroManager : MonoBehaviour
             else if (game.MatchSerial != appliedSerial)
             {
                 appliedSerial = game.MatchSerial;
-                ShowIntro(game.BotSkin);
+                if (skipNextIntro)
+                    skipNextIntro = false;
+                else
+                    ShowIntro(game.BotSkin);
             }
         }
 
@@ -121,6 +125,12 @@ public class MatchIntroManager : MonoBehaviour
         isShowing = false;
         if (canvasRoot != null) canvasRoot.SetActive(false);
         resumeInLateUpdate = true;
+    }
+
+    /// <summary>Не показывать вступление для следующего запущенного матча (например, рестарта из паузы).</summary>
+    public void SkipNextIntro()
+    {
+        skipNextIntro = true;
     }
 
     private void ShowIntro(CharacterSkin opponent)

@@ -306,7 +306,10 @@ public class MainMenuManager : MonoBehaviour
         if (hudRoot != null) hudRoot.SetActive(true);
 
         if (GameManager.Instance != null)
+        {
+            GameManager.Instance.MatchFlowHandler = null;
             GameManager.Instance.StartMatch(playerSkin, botSkin, pendingDifficulty);
+        }
         else
             Debug.LogError("[MainMenu] GameManager не найден на сцене");
     }
@@ -336,7 +339,11 @@ public class MainMenuManager : MonoBehaviour
         if (pauseMenu != null) pauseMenu.Close();
         Time.timeScale = 1f;
 
-        if (GameManager.Instance != null) GameManager.Instance.StopMatch();
+        if (GameManager.Instance != null)
+        {
+            GameManager.Instance.MatchFlowHandler = null;
+            GameManager.Instance.StopMatch();
+        }
 
         if (menuRoot != null) menuRoot.SetActive(true);
         if (hudRoot != null) hudRoot.SetActive(false);
@@ -365,6 +372,30 @@ public class MainMenuManager : MonoBehaviour
         if (pauseMenu != null) pauseMenu.Close();
 
         ReturnToMenu();
+    }
+
+    /// <summary>Перезапустить текущий матч из паузы: те же игроки, сложность и карта.</summary>
+    public void RestartCurrentMatch()
+    {
+        if (!InMatch) return;
+
+        GameManager game = GameManager.Instance;
+        if (game == null || !game.CanRestartMatch) return;
+
+        int theme = CourtThemeManager.Instance != null ? CourtThemeManager.Instance.CurrentThemeIndex : -1;
+
+        pauseSettings = false;
+        if (pauseMenu != null) pauseMenu.Close();
+        Time.timeScale = 1f;
+
+        if (theme >= 0 && CourtThemeManager.Instance != null)
+            CourtThemeManager.Instance.SetNextTheme(theme);
+
+        if (MatchIntroManager.Instance != null)
+            MatchIntroManager.Instance.SkipNextIntro();
+
+        if (!game.RestartMatch())
+            Debug.LogWarning("[MainMenu] Не удалось перезапустить матч");
     }
 
     // ======================= назад / выход =======================
