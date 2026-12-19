@@ -198,7 +198,7 @@ public static class MenuSetup
                  {
                      "MainMenuRoot", "StartGamePanel", "SingleplayerPanel", "MultiplayerPanel", "StoryPanel",
                      "TournamentPanelSP", "VersusPanelSP", "TournamentPanelMP", "VersusPanelMP", "DifficultyPanel", "StoryLevelPanel",
-                     "CharacterSelectPanel", "PlaceholderPanel"
+                     "CharacterSelectPanel", "AchievementsPanel", "PlaceholderPanel"
                  })
         {
             panels[name] = CreatePanel(panelProto, canvas, name);
@@ -226,6 +226,7 @@ public static class MenuSetup
         AddOutline(gameTitle.gameObject, null, 6f);
         CreateGap(rootContent, 24);
         CreateButton(rootContent, "start_game", "Button \"Start Game\"", ButtonSize, buttonProto, menu.OpenStartGame);
+        CreateButton(rootContent, "achievements", "Button \"Achievements\"", ButtonSize, buttonProto, menu.OpenAchievements);
         CreateButton(rootContent, "settings", "Button \"Settings\"", ButtonSize, buttonProto, menu.OpenSettings);
         CreateButton(rootContent, "exit", "Button \"Exit\"", ButtonSize, buttonProto, menu.ExitGame);
         ArrangeChildren(rootContent, 14f);
@@ -270,6 +271,9 @@ public static class MenuSetup
 
         // ---- 10.7 Выбор уровня истории
         BuildStoryLevelPanel(panels["StoryLevelPanel"], buttonProto, textProto, menu);
+
+        // ---- 10.8 Достижения
+        BuildAchievementsPanel(panels["AchievementsPanel"], buttonProto, textProto, menu);
 
         // ---- 11. Placeholder
         RectTransform placeholderContent = CreateContent(panels["PlaceholderPanel"].transform);
@@ -359,6 +363,47 @@ public static class MenuSetup
         CreateButton(content, "select_character", "Button \"Select Character\"", ButtonSize, buttonProto, openSelect);
         CreateButton(content, "back", "Button \"Back\"", SmallButtonSize, buttonProto, menu.GoBack);
         ArrangeChildren(content, 16f);
+    }
+
+    private static void BuildAchievementsPanel(GameObject panel, GameObject buttonProto, Text textProto, MainMenuManager menu)
+    {
+        Image dim = CreateImage(panel.transform, "Dim", new Color(0.04f, 0.05f, 0.08f, 0.90f));
+        Stretch(dim.rectTransform);
+        dim.raycastTarget = true;
+
+        RectTransform content = CreateContent(panel.transform);
+
+        Text title = CreateText(content, LanguageManager.Get("achievements"), 40,
+            new Vector2(900, 70), textProto, "achievements", TextAnchor.MiddleCenter);
+        title.color = Color.white;
+        AddOutline(title.gameObject);
+        Place(title.rectTransform, new Vector2(0f, 245f));
+
+        for (int i = 0; i < AchievementManager.AllIds.Length; i++)
+        {
+            string id = AchievementManager.AllIds[i];
+            string key = AchievementManager.GetLocalizationKey(id);
+
+            var rowObject = new GameObject("Achievement_" + id, typeof(RectTransform), typeof(AchievementRowUI));
+            rowObject.transform.SetParent(content, false);
+            var rowRect = (RectTransform)rowObject.transform;
+            rowRect.anchorMin = new Vector2(0.5f, 0.5f);
+            rowRect.anchorMax = new Vector2(0.5f, 0.5f);
+            rowRect.pivot = new Vector2(0.5f, 0.5f);
+            rowRect.sizeDelta = new Vector2(1500f, 32f);
+            rowRect.anchoredPosition = new Vector2(0f, 170f - i * 36f);
+
+            Text label = CreateText(rowRect, "[ ] " + LanguageManager.Get(key), 22,
+                new Vector2(1500f, 32f), textProto, null, TextAnchor.MiddleCenter);
+
+            var rowUI = rowObject.GetComponent<AchievementRowUI>();
+            rowUI.achievementId = id;
+            rowUI.labelText = label;
+            EditorUtility.SetDirty(rowUI);
+        }
+
+        Button back = CreateButton(content, "back", "Button \"Back\"", SmallButtonSize, buttonProto, menu.GoBack);
+        Place(back.GetComponent<RectTransform>(), new Vector2(0f, -255f));
     }
 
     private static CharacterSelectScreen BuildCharacterSelectPanel(GameObject panel, GameObject buttonProto, Text textProto, MainMenuManager menu)
@@ -861,6 +906,19 @@ public static class MenuSetup
                 new Vector2(-28f, -14f), new Vector2(820f, 130f));
         }
 
+        // Центрированная надпись результата матча (вместо счёта на время финиша)
+        Text resultText = CreateText((RectTransform)hudObject.transform, "", 96,
+            new Vector2(1600f, 130f), textProto, null, TextAnchor.MiddleCenter);
+        resultText.gameObject.name = "ResultText";
+        resultText.color = Color.white;
+        resultText.horizontalOverflow = HorizontalWrapMode.Overflow;
+        resultText.verticalOverflow = VerticalWrapMode.Overflow;
+        if (PixelFont != null) resultText.font = PixelFont;
+        AddOutline(resultText.gameObject);
+        Anchor(resultText.rectTransform, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+            new Vector2(0f, -14f), new Vector2(1600f, 130f));
+        resultText.gameObject.SetActive(false);
+
         if (rally != null)
         {
             Text rallyText = rally.GetComponent<Text>();
@@ -887,6 +945,7 @@ public static class MenuSetup
         CreateSuperBar(hudObject);
 
         if (gameManager != null) SetRef(gameManager, "serveIndicatorText", serve);
+        if (gameManager != null) SetRef(gameManager, "resultText", resultText);
 
         return serve;
     }
@@ -987,6 +1046,7 @@ public static class MenuSetup
         SetRef(menu, "storyLevelPanel", panels["StoryLevelPanel"]);
         SetRef(menu, "characterSelectPanel", panels["CharacterSelectPanel"]);
         SetRef(menu, "settingsPanel", panels["SettingsPanel"]);
+        SetRef(menu, "achievementsPanel", panels["AchievementsPanel"]);
         SetRef(menu, "placeholderPanel", panels["PlaceholderPanel"]);
         SetRef(menu, "characterSelect", select);
         SetRef(menu, "placeholderText", placeholderText);

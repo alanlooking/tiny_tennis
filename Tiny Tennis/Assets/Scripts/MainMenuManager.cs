@@ -39,6 +39,7 @@ public class MainMenuManager : MonoBehaviour
     [SerializeField] private GameObject storyLevelPanel;
     [SerializeField] private GameObject characterSelectPanel;
     [SerializeField] private GameObject settingsPanel;
+    [SerializeField] private GameObject achievementsPanel;
     [SerializeField] private GameObject placeholderPanel;
 
     [Header("Компоненты")]
@@ -56,6 +57,7 @@ public class MainMenuManager : MonoBehaviour
 
     public bool InMatch { get; private set; }
     public Difficulty PendingDifficulty => pendingDifficulty;
+    public GameMode PendingMode => pendingMode;
 
     private void Awake()
     {
@@ -119,6 +121,7 @@ public class MainMenuManager : MonoBehaviour
     public void OpenMultiplayer() => PushAndShow(multiplayerPanel);
     public void OpenStory() => PushAndShow(storyPanel);
     public void OpenSettings() => PushAndShow(settingsPanel);
+    public void OpenAchievements() => PushAndShow(achievementsPanel);
 
     public void OpenTournamentSP() => PushAndShow(tournamentPanelSP);
     public void OpenVersusSP() => PushAndShow(versusPanelSP);
@@ -466,6 +469,7 @@ public class MainMenuManager : MonoBehaviour
         SetActive(storyLevelPanel, false);
         SetActive(characterSelectPanel, false);
         SetActive(settingsPanel, false);
+        SetActive(achievementsPanel, false);
         SetActive(placeholderPanel, false);
 
         if (panel != null) panel.SetActive(true);

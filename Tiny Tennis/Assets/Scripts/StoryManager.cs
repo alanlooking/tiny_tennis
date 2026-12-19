@@ -74,6 +74,8 @@ public class StoryManager : MonoBehaviour
         Difficulty = GetDifficultyForLevel(CurrentLevel);
 
         BuildOrder();
+        if (AchievementManager.Instance != null)
+            AchievementManager.Instance.Unlock(AchievementManager.StartStoryId);
     }
 
     /// <summary>Сбросить открытые уровни истории — новая игра снова начинается с первого.</summary>
@@ -231,9 +233,15 @@ public class StoryManager : MonoBehaviour
         beginMatch();
     }
 
-    /// <summary>Матч закончился: победа — следующий уровень, поражение — в меню (кроме первого).</summary>
+    /// <summary>Матч закончился: победа — следующий уровень, поражение — в меню (кроме первого). На 9-м уровне — завершение истории.</summary>
     public void HandleMatchEnd(bool playerWon)
     {
+        if (CurrentLevel >= LevelCount - 1)
+        {
+            CompleteStory(playerWon);
+            return;
+        }
+
         bool canAdvance = playerWon || CurrentLevel == 0;
         if (!canAdvance)
         {
@@ -246,18 +254,42 @@ public class StoryManager : MonoBehaviour
             Debug.Log("[Story] Первый уровень засчитан независимо от результата");
 
         int nextLevel = CurrentLevel + 1;
-        if (nextLevel < LevelCount)
+        UnlockLevel(nextLevel);
+        StartLevel(nextLevel);
+    }
+
+    private void CompleteStory(bool goodEnding)
+    {
+        AchievementManager achievements = AchievementManager.Instance;
+        if (achievements != null)
         {
-            UnlockLevel(nextLevel);
-            StartLevel(nextLevel);
-            return;
+            if (goodEnding)
+            {
+                achievements.Unlock(AchievementManager.DefeatAlanFinalId);
+                achievements.Unlock(AchievementManager.StoryGoodEndingId);
+            }
+            else
+            {
+                achievements.Unlock(AchievementManager.StoryBadEndingId);
+            }
         }
 
-        Debug.Log("[Story] История пройдена");
-        if (AudioManager.Instance != null)
-            AudioManager.Instance.PlayFinalStoryApplause();
+        // После любой концовки история начинается заново с первого уровня.
+        ResetProgress();
         Active = false;
-        ShowEnding();
+
+        if (goodEnding)
+        {
+            Debug.Log("[Story] История пройдена (хорошая концовка)");
+            if (AudioManager.Instance != null)
+                AudioManager.Instance.PlayFinalStoryApplause();
+            ShowEnding();
+        }
+        else
+        {
+            Debug.Log("[Story] История пройдена (плохая концовка)");
+            if (menu != null) menu.ReturnToMenu();
+        }
     }
 
     private void ShowEnding()

@@ -32,6 +32,7 @@ public class GameManager : MonoBehaviour
 
     [Header("UI Ссылки")]
     [SerializeField] private Text scoreText;
+    [SerializeField] private Text resultText;
     [SerializeField] private Text rallyText;
     [SerializeField] private Text serveIndicatorText;
 
@@ -139,6 +140,7 @@ public class GameManager : MonoBehaviour
         playerScore = 0;
         botScore = 0;
         totalPointsPlayed = 0;
+        ShowScoreText();
 
         // Жребий: случайно определяем, кто подает первым
         isPlayerServing = UnityEngine.Random.value > 0.5f;
@@ -159,6 +161,7 @@ public class GameManager : MonoBehaviour
 
         MatchStarted = false;
         isRoundEnding = false;
+        ShowScoreText();
 
         if (ball == null) ball = FindFirstObjectByType<Ball>();
         if (ball != null) ball.StopAndHide();
@@ -319,8 +322,17 @@ public class GameManager : MonoBehaviour
 
     private IEnumerator FinishMatchRoutine(bool playerWon)
     {
-        if (scoreText != null)
-            scoreText.text = LanguageManager.Upper(LanguageManager.Get(playerWon ? "match_player_won" : "match_bot_won"));
+        string result = LanguageManager.Upper(LanguageManager.Get(playerWon ? "match_player_won" : "match_bot_won"));
+        if (resultText != null)
+        {
+            if (scoreText != null) scoreText.gameObject.SetActive(false);
+            resultText.text = result;
+            resultText.gameObject.SetActive(true);
+        }
+        else if (scoreText != null)
+        {
+            scoreText.text = result;
+        }
 
         MatchFinished?.Invoke(playerWon);
 
@@ -345,6 +357,12 @@ public class GameManager : MonoBehaviour
         // Возврат в меню; если менеджера меню нет — просто перезапускаем матч
         if (MainMenuManager.Instance != null) MainMenuManager.Instance.ReturnToMenu();
         else StartNewMatch();
+    }
+
+    private void ShowScoreText()
+    {
+        if (scoreText != null) scoreText.gameObject.SetActive(true);
+        if (resultText != null) resultText.gameObject.SetActive(false);
     }
 
     private void UpdateUI()

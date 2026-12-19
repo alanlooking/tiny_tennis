@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -39,6 +40,20 @@ public static class PlaySmokeTest
     private static int captureIndex;
     private static string captureDir;
     private static int savedStoryMaxUnlocked;
+    private static readonly Dictionary<string, int> savedAchievementPrefs = new Dictionary<string, int>();
+    private static readonly Dictionary<string, int> savedIntSettings = new Dictionary<string, int>();
+    private static readonly Dictionary<string, float> savedFloatSettings = new Dictionary<string, float>();
+    private static readonly HashSet<string> absentSettingPrefs = new HashSet<string>();
+
+    private static readonly string[] IntSettingPrefs =
+    {
+        "Settings_Language", "Settings_Fullscreen", "Settings_Resolution"
+    };
+
+    private static readonly string[] FloatSettingPrefs =
+    {
+        "Settings_MusicVolume", "Settings_SoundsVolume"
+    };
     private static int storyPhase;
     private static bool storySawPrologue;
 
@@ -86,6 +101,8 @@ public static class PlaySmokeTest
             playSeen = true;
             playStartedAt = (float)EditorApplication.timeSinceStartup;
             savedStoryMaxUnlocked = PlayerPrefs.GetInt(StoryPrefsKey, 0);
+            CaptureAchievementPrefs();
+            CaptureSettingsPrefs();
         }
         else if ((float)EditorApplication.timeSinceStartup - playStartedAt > 120f)
         {
@@ -763,6 +780,8 @@ public static class PlaySmokeTest
     {
         EditorPrefs.DeleteKey(PrefsKey);
         PlayerPrefs.SetInt(StoryPrefsKey, savedStoryMaxUnlocked);
+        RestoreAchievementPrefs();
+        RestoreSettingsPrefs();
         PlayerPrefs.Save();
         Log("=== SMOKE TEST " + (code == 0 ? "PASSED" : "FAILED") + " (failures=" + failures + ") ===");
 
@@ -782,5 +801,52 @@ public static class PlaySmokeTest
     {
         report.AppendLine(message);
         Debug.Log("[TT-SMOKE] " + message);
+    }
+
+    private static void CaptureAchievementPrefs()
+    {
+        savedAchievementPrefs.Clear();
+        savedAchievementPrefs[AchievementManager.PlayerHitCountPrefsKey] =
+            PlayerPrefs.GetInt(AchievementManager.PlayerHitCountPrefsKey, 0);
+        foreach (string id in AchievementManager.AllIds)
+        {
+            string key = AchievementManager.GetUnlockPrefsKey(id);
+            savedAchievementPrefs[key] = PlayerPrefs.GetInt(key, 0);
+        }
+    }
+
+    private static void RestoreAchievementPrefs()
+    {
+        foreach (KeyValuePair<string, int> pair in savedAchievementPrefs)
+            PlayerPrefs.SetInt(pair.Key, pair.Value);
+    }
+
+    private static void CaptureSettingsPrefs()
+    {
+        savedIntSettings.Clear();
+        savedFloatSettings.Clear();
+        absentSettingPrefs.Clear();
+
+        foreach (string key in IntSettingPrefs)
+        {
+            if (PlayerPrefs.HasKey(key)) savedIntSettings[key] = PlayerPrefs.GetInt(key);
+            else absentSettingPrefs.Add(key);
+        }
+
+        foreach (string key in FloatSettingPrefs)
+        {
+            if (PlayerPrefs.HasKey(key)) savedFloatSettings[key] = PlayerPrefs.GetFloat(key);
+            else absentSettingPrefs.Add(key);
+        }
+    }
+
+    private static void RestoreSettingsPrefs()
+    {
+        foreach (KeyValuePair<string, int> pair in savedIntSettings)
+            PlayerPrefs.SetInt(pair.Key, pair.Value);
+        foreach (KeyValuePair<string, float> pair in savedFloatSettings)
+            PlayerPrefs.SetFloat(pair.Key, pair.Value);
+        foreach (string key in absentSettingPrefs)
+            PlayerPrefs.DeleteKey(key);
     }
 }
