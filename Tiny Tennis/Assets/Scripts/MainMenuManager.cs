@@ -11,7 +11,7 @@ using UnityEngine.UI;
 ///                                → MultiplayerPanel  → TournamentPanelMP / VersusPanelMP
 ///   DifficultyPanel   (уровень сложности — для всех режимов, кроме Story)
 ///   CharacterSelectPanel (общий экран выбора персонажа)
-///   SettingsPanel, PlaceholderPanel
+///   SettingsPanel → ControlsSettingsPanel, PlaceholderPanel
 ///
 /// В каждый момент активна ровно одна панель, «Назад» ходит по стеку.
 /// </summary>
@@ -39,12 +39,14 @@ public class MainMenuManager : MonoBehaviour
     [SerializeField] private GameObject storyLevelPanel;
     [SerializeField] private GameObject characterSelectPanel;
     [SerializeField] private GameObject settingsPanel;
+    [SerializeField] private GameObject controlsSettingsPanel;
     [SerializeField] private GameObject placeholderPanel;
 
     [Header("Компоненты")]
     [SerializeField] private CharacterSelectScreen characterSelect;
     [SerializeField] private PauseMenu pauseMenu;
     [SerializeField] private Text placeholderText;
+    [SerializeField] private ControlsBindingUI controlsBindingUI;
 
     private readonly Stack<GameObject> history = new Stack<GameObject>();
     private GameObject currentPanel;
@@ -83,6 +85,13 @@ public class MainMenuManager : MonoBehaviour
 
     private void Update()
     {
+        // Пока игрок выбирает новую клавишу, Esc только отменяет захват.
+        if (controlsBindingUI != null && controlsBindingUI.IsCapturing)
+        {
+            if (Input.GetKeyDown(KeyCode.Escape)) controlsBindingUI.CancelCapture();
+            return;
+        }
+
         // Пока идёт вступительный текст или затемнение истории, меню не реагирует на Esc.
         if (StoryTransitionManager.Instance != null && StoryTransitionManager.Instance.IsBusy) return;
 
@@ -128,6 +137,7 @@ public class MainMenuManager : MonoBehaviour
     public void OpenMultiplayer() => PushAndShow(multiplayerPanel);
     public void OpenStory() => PushAndShow(storyPanel);
     public void OpenSettings() => PushAndShow(settingsPanel);
+    public void OpenControlsSettings() => PushAndShow(controlsSettingsPanel);
 
     public void OpenTournamentSP() => PushAndShow(tournamentPanelSP);
     public void OpenVersusSP() => PushAndShow(versusPanelSP);
@@ -444,7 +454,9 @@ public class MainMenuManager : MonoBehaviour
 
     public void GoBack()
     {
-        if (pauseSettings)
+        // Вложенная панель управления из настроек паузы сначала возвращает
+        // в сами настройки, а уже следующий «Назад» — в паузу.
+        if (pauseSettings && currentPanel != controlsSettingsPanel)
         {
             pauseSettings = false;
 
@@ -507,6 +519,7 @@ public class MainMenuManager : MonoBehaviour
         SetActive(storyLevelPanel, false);
         SetActive(characterSelectPanel, false);
         SetActive(settingsPanel, false);
+        SetActive(controlsSettingsPanel, false);
         SetActive(placeholderPanel, false);
 
         if (panel != null) panel.SetActive(true);

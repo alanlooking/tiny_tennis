@@ -227,7 +227,7 @@ public static class MenuSetup
                  {
                      "MainMenuRoot", "StartGamePanel", "SingleplayerPanel", "MultiplayerPanel", "StoryPanel",
                      "TournamentPanelSP", "VersusPanelSP", "TournamentPanelMP", "VersusPanelMP", "DifficultyPanel", "StoryLevelPanel",
-                     "CharacterSelectPanel", "PlaceholderPanel"
+                     "CharacterSelectPanel", "PlaceholderPanel", "ControlsSettingsPanel"
                  })
         {
             panels[name] = CreatePanel(panelProto, canvas, name);
@@ -311,6 +311,7 @@ public static class MenuSetup
 
         // ---- 13. Settings
         LayoutSettingsPanel(panels["SettingsPanel"], textProto, buttonProto, menu, settings);
+        BuildControlsSettingsPanel(panels["ControlsSettingsPanel"], textProto, buttonProto, menu);
 
         // ---- 14. HUD
         Text serveText = LayoutHud(hudObject, textProto, gameManager);
@@ -809,9 +810,13 @@ public static class MenuSetup
         // Кнопку "Назад" пересоздаём, чтобы стиль совпадал с остальным меню
         Transform oldBack = panel.transform.Find("Button \"Back\"");
         if (oldBack != null) UnityEngine.Object.DestroyImmediate(oldBack.gameObject);
+        Transform oldControls = panel.transform.Find("Button \"Controls\"");
+        if (oldControls != null) UnityEngine.Object.DestroyImmediate(oldControls.gameObject);
 
         Button back = CreateButton(rect, "back", "Button \"Back\"", SmallButtonSize, buttonProto, menu.GoBack);
-        Place(back.GetComponent<RectTransform>(), new Vector2(0, -457));
+        Button controls = CreateButton(rect, "controls", "Button \"Controls\"", ButtonSize, buttonProto, menu.OpenControlsSettings);
+        PlaceButtonPair(back.GetComponent<RectTransform>(), "back",
+            controls.GetComponent<RectTransform>(), "controls", -457f);
 
         // Пять кнопок разрешения вместо выпадающего списка.
         Button[] resolutionButtons = new Button[SettingsManager.Resolutions.Length];
@@ -852,6 +857,144 @@ public static class MenuSetup
 
         // Пиксельный шрифт для всех подписей панели (тумблер, кнопки, заголовки)
         ApplyFontRecursive(panel.transform);
+    }
+
+    // ============================================================== Управление
+
+    private static ControlsBindingUI BuildControlsSettingsPanel(GameObject panel, Text textProto,
+        GameObject buttonProto, MainMenuManager menu)
+    {
+        var rect = (RectTransform)panel.transform;
+        rect.anchorMin = Vector2.zero;
+        rect.anchorMax = Vector2.one;
+        rect.offsetMin = Vector2.zero;
+        rect.offsetMax = Vector2.zero;
+
+        var panelImage = panel.GetComponent<Image>();
+        if (panelImage != null)
+        {
+            panelImage.sprite = null;
+            panelImage.type = Image.Type.Simple;
+            panelImage.color = new Color(0.02f, 0.025f, 0.04f, 0.72f);
+            panelImage.raycastTarget = true;
+        }
+
+        var ui = panel.GetComponent<ControlsBindingUI>();
+        if (ui == null) ui = panel.AddComponent<ControlsBindingUI>();
+
+        Text title = CreateText(rect, "Управление", 40, new Vector2(1200, 70), textProto,
+            "controls_title", TextAnchor.MiddleCenter, new Vector2(0f, 462f), Color.white);
+        title.gameObject.name = "ControlsSettingsTitle";
+        AddShadow(title.gameObject);
+
+        Text status = CreateText(rect, LanguageManager.Get("bindings_instruction"), 20,
+            new Vector2(1500, 76), textProto, null, TextAnchor.MiddleCenter,
+            new Vector2(0f, 390f), Color.white);
+        status.gameObject.name = "BindingsStatus";
+        AddShadow(status.gameObject);
+
+        Text footer = CreateText(rect, "Esc — пауза / назад (не меняется)", 18,
+            new Vector2(1400, 60), textProto, "bindings_footer", TextAnchor.MiddleCenter,
+            new Vector2(0f, -250f), Color.white);
+        footer.gameObject.name = "BindingsFooter";
+        AddShadow(footer.gameObject);
+
+        Text movementTitle = CreateText(rect, "Движение", 28, new Vector2(660, 40), textProto,
+            "bind_section_move", TextAnchor.MiddleCenter, new Vector2(-410f, 320f), Color.white);
+        movementTitle.gameObject.name = "BindSectionMove";
+        AddShadow(movementTitle.gameObject);
+
+        Text shotsTitle = CreateText(rect, "Удары", 28, new Vector2(660, 40), textProto,
+            "bind_section_actions", TextAnchor.MiddleCenter, new Vector2(410f, 320f), Color.white);
+        shotsTitle.gameObject.name = "BindSectionActions";
+        AddShadow(shotsTitle.gameObject);
+
+        string[] actionKeys =
+        {
+            "bind_move_left", "bind_move_right", "bind_move_up", "bind_move_down",
+            "bind_serve", "bind_hit_primary", "bind_hit_alternate", "bind_super"
+        };
+
+        Button[] bindingButtons = new Button[InputBindings.ActionCount * InputBindings.SlotCount];
+        Text[] bindingLabels = new Text[bindingButtons.Length];
+
+        for (int group = 0; group < 2; group++)
+        {
+            float groupX = group == 0 ? -740f : 80f;
+
+            Text primaryHeader = CreateText(rect, "Основная", 18, new Vector2(200, 28), textProto,
+                "bindings_primary", TextAnchor.MiddleCenter,
+                new Vector2(groupX + 340f, 262f), Color.white);
+            primaryHeader.gameObject.name = "BindColumnPrimary" + group;
+            AddShadow(primaryHeader.gameObject);
+
+            Text secondaryHeader = CreateText(rect, "Дополнительная", 18, new Vector2(200, 28), textProto,
+                "bindings_secondary", TextAnchor.MiddleCenter,
+                new Vector2(groupX + 560f, 262f), Color.white);
+            secondaryHeader.gameObject.name = "BindColumnSecondary" + group;
+            AddShadow(secondaryHeader.gameObject);
+
+            for (int row = 0; row < 4; row++)
+            {
+                int actionIndex = group * 4 + row;
+                float y = 190f - row * 95f;
+
+                Text actionLabel = CreateText(rect, LanguageManager.Get(actionKeys[actionIndex]),
+                    24, new Vector2(230, 54), textProto, actionKeys[actionIndex],
+                    TextAnchor.MiddleLeft, new Vector2(groupX + 115f, y), Color.white);
+                actionLabel.gameObject.name = "BindAction_" + actionIndex;
+                AddShadow(actionLabel.gameObject);
+
+                for (int slot = 0; slot < InputBindings.SlotCount; slot++)
+                {
+                    int flatIndex = actionIndex * InputBindings.SlotCount + slot;
+                    float buttonX = groupX + (slot == 0 ? 340f : 560f);
+                    Button keyButton = CreatePlateButton(rect, "bindings_none",
+                        $"BindButton_{actionIndex}_{slot}", null, "...");
+                    Size(keyButton.transform, 200f, 54f);
+                    Place((RectTransform)keyButton.transform, new Vector2(buttonX, y));
+
+                    Text keyLabel = keyButton.GetComponentInChildren<Text>(true);
+                    if (keyLabel != null)
+                    {
+                        keyLabel.fontSize = 22;
+                        keyLabel.gameObject.name = $"BindLabel_{actionIndex}_{slot}";
+                    }
+
+                    bindingButtons[flatIndex] = keyButton;
+                    bindingLabels[flatIndex] = keyLabel;
+                }
+            }
+        }
+
+        for (int action = 0; action < InputBindings.ActionCount; action++)
+        {
+            for (int slot = 0; slot < InputBindings.SlotCount; slot++)
+            {
+                int flatIndex = action * InputBindings.SlotCount + slot;
+                Text keyLabel = bindingLabels[flatIndex];
+                if (keyLabel == null) continue;
+
+                KeyCode defaultKey = InputBindings.GetDefaultKey(
+                    (InputBindings.GameAction)action, slot);
+                keyLabel.text = LanguageManager.Upper(InputBindings.GetKeyName(defaultKey));
+            }
+        }
+
+        Button back = CreateButton(rect, "back", "Button \"Back\"", SmallButtonSize,
+            buttonProto, menu.GoBack);
+        Button reset = CreateButton(rect, "reset", "Button \"Reset Bindings\"", ButtonSize,
+            buttonProto, null);
+        PlaceButtonPair(back.GetComponent<RectTransform>(), "back",
+            reset.GetComponent<RectTransform>(), "reset", -430f);
+
+        SetButtonArray(ui, "bindingButtons", bindingButtons);
+        SetTextArray(ui, "bindingLabels", bindingLabels);
+        SetRef(ui, "statusText", status);
+        SetRef(ui, "resetButton", reset);
+
+        ApplyFontRecursive(panel.transform);
+        return ui;
     }
 
     private static void StyleSettingsSlider(Transform sliderTransform, Sprite trackSprite, Sprite handleSprite)
@@ -1173,6 +1316,9 @@ public static class MenuSetup
         SetRef(menu, "storyLevelPanel", panels["StoryLevelPanel"]);
         SetRef(menu, "characterSelectPanel", panels["CharacterSelectPanel"]);
         SetRef(menu, "settingsPanel", panels["SettingsPanel"]);
+        SetRef(menu, "controlsSettingsPanel", panels["ControlsSettingsPanel"]);
+        SetRef(menu, "controlsBindingUI",
+            panels["ControlsSettingsPanel"].GetComponent<ControlsBindingUI>());
         SetRef(menu, "placeholderPanel", panels["PlaceholderPanel"]);
         SetRef(menu, "characterSelect", select);
         SetRef(menu, "placeholderText", placeholderText);
@@ -1402,13 +1548,14 @@ public static class MenuSetup
         controlsTitle.gameObject.name = "PauseControlsTitle";
         Place(controlsTitle.rectTransform, new Vector2(620f, 150f));
 
-        Text controlsText = CreateText(content, "Пробел — подача", 22, new Vector2(520, 240), textProto, "controls_text", TextAnchor.MiddleLeft);
+        Text controlsText = CreateText(content, "Пробел — подача", 22, new Vector2(520, 240), textProto, null, TextAnchor.MiddleLeft);
         controlsText.color = Color.white;
         controlsText.alignment = TextAnchor.MiddleCenter;
         controlsText.lineSpacing = 1.15f;
         AddOutline(controlsText.gameObject);
         controlsText.gameObject.name = "PauseControlsText";
         Place(controlsText.rectTransform, new Vector2(620f, 0f));
+        controlsText.gameObject.AddComponent<ControlsHintText>();
 
         canvasObject.SetActive(false);
         return pause;
@@ -1552,6 +1699,23 @@ public static class MenuSetup
         property.arraySize = skins.Length;
         for (int i = 0; i < skins.Length; i++)
             property.GetArrayElementAtIndex(i).objectReferenceValue = skins[i];
+
+        serialized.ApplyModifiedPropertiesWithoutUndo();
+    }
+
+    private static void SetTextArray(UnityEngine.Object target, string field, Text[] texts)
+    {
+        var serialized = new SerializedObject(target);
+        var property = serialized.FindProperty(field);
+        if (property == null)
+        {
+            Log($"[WARN] нет поля '{field}'");
+            return;
+        }
+
+        property.arraySize = texts.Length;
+        for (int i = 0; i < texts.Length; i++)
+            property.GetArrayElementAtIndex(i).objectReferenceValue = texts[i];
 
         serialized.ApplyModifiedPropertiesWithoutUndo();
     }
@@ -1828,6 +1992,29 @@ public static class MenuSetup
         rect.anchorMax = new Vector2(0.5f, 0.5f);
         rect.pivot = new Vector2(0.5f, 0.5f);
         rect.anchoredPosition = position;
+    }
+
+    /// <summary>Ставит две кнопки в ряд по центру, учитывая ширину обоих языков.</summary>
+    private static void PlaceButtonPair(RectTransform left, string leftKey, RectTransform right,
+        string rightKey, float y, float gap = 64f)
+    {
+        float leftWidth = MaxButtonWidth(leftKey);
+        float rightWidth = MaxButtonWidth(rightKey);
+        float total = leftWidth + gap + rightWidth;
+        float leftEdge = -total * 0.5f;
+
+        Place(left, new Vector2(leftEdge + leftWidth * 0.5f, y));
+        Place(right, new Vector2(leftEdge + leftWidth + gap + rightWidth * 0.5f, y));
+    }
+
+    private static float MaxButtonWidth(string key)
+    {
+        float width = 0f;
+        Sprite ru = GetButtonSprite(key, true);
+        if (ru != null) width = Mathf.Max(width, ru.rect.width * SpriteScale);
+        Sprite en = GetButtonSprite(key, false);
+        if (en != null) width = Mathf.Max(width, en.rect.width * SpriteScale);
+        return width > 0f ? width : 200f;
     }
 
     private static void Size(Transform transform, float width, float height)

@@ -59,10 +59,7 @@ public class PlayerController : MonoBehaviour
 
     private void Update()
     {
-        float moveX = Input.GetAxisRaw("Horizontal");
-        float moveY = Input.GetAxisRaw("Vertical");
-
-        moveInput = new Vector2(moveX, moveY).normalized;
+        moveInput = InputBindings.GetMoveVector();
 
         // Ходьба: двигаемся или стоим
         if (animator != null)

@@ -47,10 +47,7 @@ public static class PlaySmokeTest
     private static readonly Dictionary<string, float> savedFloatSettings = new Dictionary<string, float>();
     private static readonly HashSet<string> absentSettingPrefs = new HashSet<string>();
 
-    private static readonly string[] IntSettingPrefs =
-    {
-        "Settings_Language", "Settings_Fullscreen", "Settings_Resolution"
-    };
+    private static readonly string[] IntSettingPrefs = BuildIntSettingPrefs();
 
     private static readonly string[] FloatSettingPrefs =
     {
@@ -58,6 +55,16 @@ public static class PlaySmokeTest
     };
     private static int storyPhase;
     private static bool storySawPrologue;
+
+    private static string[] BuildIntSettingPrefs()
+    {
+        var result = new List<string>
+        {
+            "Settings_Language", "Settings_Fullscreen", "Settings_Resolution"
+        };
+        result.AddRange(InputBindings.GetAllPrefsKeys());
+        return result.ToArray();
+    }
 
     static PlaySmokeTest()
     {
@@ -248,8 +255,8 @@ public static class PlaySmokeTest
             ? FindAny("ControlsBody").GetComponent<Text>()
             : null;
         Check(controlsBody != null &&
-              controlsBody.text == LanguageManager.Upper(LanguageManager.Get("controls_text")),
-            "Текст окна обучения задан и в верхнем регистре");
+              controlsBody.text == LanguageManager.Upper(InputBindings.GetControlsText()),
+            "Текст окна обучения берёт текущие клавиши и в верхнем регистре");
         Check(MatchIntroManager.ShouldShowControls(GameMode.Story, 0),
             "Обучение: показывается на первом уровне истории");
         Check(!MatchIntroManager.ShouldShowControls(GameMode.Story, 1),
@@ -487,6 +494,135 @@ public static class PlaySmokeTest
             {
                 originalButton.onClick.Invoke();
                 Check((int)manager.Current == originalLanguage, "Язык возвращён");
+            }
+        }
+
+        // --- Переназначение клавиш
+        if (settingsPanel != null)
+        {
+            Button controlsButton = settingsPanel.GetComponentsInChildren<Button>(true)
+                .FirstOrDefault(b => b.gameObject.name == "Button \"Controls\"");
+            Check(controlsButton != null, "В настройках есть кнопка «Управление»");
+
+            bool russian = LanguageManager.Instance == null ||
+                           LanguageManager.Instance.Current == LanguageManager.Language.Russian;
+            string controlsSuffix = russian ? "_ru" : "_en";
+            RawImage controlsImage = controlsButton != null
+                ? controlsButton.GetComponent<RawImage>()
+                : null;
+            Check(controlsImage != null && controlsImage.texture != null &&
+                  controlsImage.texture.name.EndsWith("btn_controls" + controlsSuffix, StringComparison.Ordinal),
+                "Кнопка «Управление» использует спрайт из buttons");
+
+            if (controlsButton != null)
+            {
+                controlsButton.onClick.Invoke();
+                GameObject controlsPanel = FindAny("ControlsSettingsPanel");
+                Check(controlsPanel != null && controlsPanel.activeSelf,
+                    "Панель переназначения клавиш открыта");
+
+                if (controlsPanel != null)
+                {
+                    ControlsBindingUI ui = controlsPanel.GetComponent<ControlsBindingUI>();
+                    Check(ui != null, "Контроллер переназначения клавиш найден");
+
+                    Button[] bindButtons = controlsPanel.GetComponentsInChildren<Button>(true)
+                        .Where(b => b.gameObject.name.StartsWith("BindButton_", StringComparison.Ordinal))
+                        .ToArray();
+                    Text[] bindLabels = controlsPanel.GetComponentsInChildren<Text>(true)
+                        .Where(t => t.gameObject.name.StartsWith("BindLabel_", StringComparison.Ordinal))
+                        .ToArray();
+
+                    Check(bindButtons.Length == InputBindings.ActionCount * InputBindings.SlotCount,
+                        "Кнопок переназначения: " + bindButtons.Length);
+                    Check(bindLabels.Length == bindButtons.Length,
+                        "Подписей переназначения: " + bindLabels.Length);
+                    Check(FindAny("BindingsStatus") != null, "Строка состояния переназначения на месте");
+
+                    int controlsNotUpper = 0;
+                    foreach (Text text in controlsPanel.GetComponentsInChildren<Text>(true))
+                        if (!string.IsNullOrEmpty(text.text) &&
+                            text.text != text.text.ToUpperInvariant())
+                            controlsNotUpper++;
+                    Check(controlsNotUpper == 0,
+                        "Текст экрана управления в верхнем регистре, исключений: " + controlsNotUpper);
+
+                    Check(bindLabels.All(t => !string.IsNullOrWhiteSpace(t.text) && t.text != "..."),
+                        "Подписи всех клавиш заполнены");
+
+                    InputBindings.ResetToDefaults();
+                    Check(InputBindings.GetPrimary(InputBindings.GameAction.Serve) == KeyCode.Space &&
+                          InputBindings.GetSecondary(InputBindings.GameAction.Serve) == KeyCode.None,
+                        "По умолчанию подача — пробел");
+                    Check(InputBindings.GetPrimary(InputBindings.GameAction.MoveLeft) == KeyCode.LeftArrow &&
+                          InputBindings.GetSecondary(InputBindings.GameAction.MoveLeft) == KeyCode.A,
+                        "По умолчанию влево — стрелка и A");
+
+                    Button serveButton = bindButtons.FirstOrDefault(b =>
+                        b.gameObject.name == "BindButton_4_0");
+                    Text serveLabel = bindLabels.FirstOrDefault(t =>
+                        t.gameObject.name == "BindLabel_4_0");
+                    if (ui != null && serveButton != null)
+                    {
+                        serveButton.onClick.Invoke();
+                        Check(ui.IsCapturing, "Клик по привязке начинает ожидание клавиши");
+                        bool assigned = ui.TryApplyCapturedKey(KeyCode.Q);
+                        Check(assigned &&
+                              InputBindings.GetPrimary(InputBindings.GameAction.Serve) == KeyCode.Q,
+                            "Новая клавиша подачи сохранена");
+                        Check(serveLabel != null && serveLabel.text == "Q",
+                            "Подпись кнопки подачи обновилась");
+                        Check(PlayerPrefs.GetInt(
+                                  InputBindings.GetPrefsKey(InputBindings.GameAction.Serve, 0), -1) ==
+                              (int)KeyCode.Q,
+                            "Привязка записана в PlayerPrefs");
+                        Check(!ui.IsCapturing, "После назначения ожидание завершено");
+                        Check(LanguageManager.Upper(InputBindings.GetControlsText()).Contains("Q"),
+                            "Сводка управления учитывает новую клавишу");
+                    }
+
+                    Button moveLeftButton = bindButtons.FirstOrDefault(b =>
+                        b.gameObject.name == "BindButton_0_0");
+                    if (ui != null && moveLeftButton != null)
+                    {
+                        moveLeftButton.onClick.Invoke();
+                        Check(ui.IsCapturing, "Повторный клик снова ждёт клавишу");
+                        bool conflictApplied = ui.TryApplyCapturedKey(KeyCode.Q);
+                        Check(!conflictApplied, "Занятая клавиша не назначается");
+                        Check(InputBindings.GetPrimary(InputBindings.GameAction.MoveLeft) == KeyCode.LeftArrow,
+                            "При конфликте старая клавиша не меняется");
+                        Check(ui.IsCapturing, "После конфликта ожидание продолжается");
+                        ui.CancelCapture();
+                        Check(!ui.IsCapturing, "Отмена завершает ожидание клавиши");
+                    }
+
+                    Check(InputBindings.TryAssign(InputBindings.GameAction.MoveLeft, 1,
+                              KeyCode.None, out _, out _),
+                        "Дополнительную клавишу можно очистить");
+                    Check(InputBindings.GetSecondary(InputBindings.GameAction.MoveLeft) == KeyCode.None,
+                        "Дополнительная клавиша очищена");
+                    Check(!InputBindings.TryAssign(InputBindings.GameAction.Serve, 0,
+                              KeyCode.None, out _, out _),
+                        "Основную клавишу очистить нельзя");
+
+                    Button resetButton = controlsPanel.GetComponentsInChildren<Button>(true)
+                        .FirstOrDefault(b => b.gameObject.name == "Button \"Reset Bindings\"");
+                    Check(resetButton != null, "Кнопка сброса привязок на месте");
+                    if (resetButton != null)
+                    {
+                        resetButton.onClick.Invoke();
+                        Check(InputBindings.GetPrimary(InputBindings.GameAction.Serve) == KeyCode.Space &&
+                              InputBindings.GetSecondary(InputBindings.GameAction.HitPrimary) == KeyCode.Keypad1,
+                            "Сброс возвращает привязки по умолчанию");
+                        Check(LanguageManager.Upper(InputBindings.GetControlsText()).Contains("ПРОБЕЛ") ||
+                              LanguageManager.Upper(InputBindings.GetControlsText()).Contains("SPACE"),
+                            "Сводка управления снова показывает пробел");
+                    }
+
+                    MainMenuManager.Instance.GoBack();
+                    Check(FindAny("SettingsPanel").activeSelf,
+                        "Назад из управления возвращает в настройки");
+                }
             }
         }
 
@@ -837,6 +973,12 @@ public static class PlaySmokeTest
                 Check(pauseControlsText != null &&
                       pauseControlsText.alignment == TextAnchor.MiddleCenter,
                     "Схема управления в паузе выровнена по центру");
+                Check(pauseControlsText != null &&
+                      pauseControlsText.text == LanguageManager.Upper(InputBindings.GetControlsText()),
+                    "Схема управления в паузе берёт текущие клавиши");
+                Check(FindAny("PauseControlsText") != null &&
+                      FindAny("PauseControlsText").GetComponent<ControlsHintText>() != null,
+                    "Текст управления в паузе обновляется автоматически");
 
                 int pauseNotUpper = 0;
                 foreach (Text text in pauseCanvas.GetComponentsInChildren<Text>(true))
@@ -845,6 +987,22 @@ public static class PlaySmokeTest
 
                 GameObject hintObject = FindAny("TT_HintText");
                 Check(hintObject == null, "Подсказки в матче больше нет");
+            }
+
+            // Пауза → настройки → управление → назад → настройки → назад → пауза
+            MainMenuManager menuManager = MainMenuManager.Instance;
+            if (menuManager != null)
+            {
+                menuManager.OpenPauseSettings();
+                Check(FindAny("SettingsPanel").activeSelf, "Настройки из паузы открыты");
+                menuManager.OpenControlsSettings();
+                Check(FindAny("ControlsSettingsPanel").activeSelf, "Управление из паузы открыто");
+                menuManager.GoBack();
+                Check(FindAny("SettingsPanel").activeSelf,
+                    "Назад из управления возвращает в настройки (из паузы)");
+                menuManager.GoBack();
+                Check(pauseCanvas != null && pauseCanvas.activeSelf,
+                    "Назад из настроек возвращает в паузу");
             }
 
             pauseMenu.Close();

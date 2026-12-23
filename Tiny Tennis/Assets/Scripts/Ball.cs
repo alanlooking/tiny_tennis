@@ -117,14 +117,15 @@ public class Ball : MonoBehaviour
         // Пауза: время стоит, но Update продолжает идти — ввод игнорируем
         if (Time.timeScale <= 0f) return;
 
-        // 1. Подача (Space) — анимация выбирается случайно
+        // 1. Подача — анимация выбирается случайно
         if (!isServed)
         {
             Transform currentServer = isPlayerServing ? playerTransform : botTransform;
             float offsetYSide = isPlayerServing ? 0.6f : -0.6f;
             transform.position = currentServer.position + new Vector3(0f, offsetYSide, 0f);
 
-            if (isPlayerServing && Input.GetKeyDown(KeyCode.Space) && GameManager.Instance.MatchStarted)
+            if (isPlayerServing && InputBindings.WasPressedThisFrame(InputBindings.GameAction.Serve) &&
+                GameManager.Instance.MatchStarted)
             {
                 HitType serveType = UnityEngine.Random.value > 0.5f ? HitType.Primary : HitType.Alternate;
                 ExecuteServe(serveType);
@@ -138,16 +139,16 @@ public class Ball : MonoBehaviour
             float distanceToPlayer = Vector2.Distance(transform.position, playerTransform.position);
             if (distanceToPlayer <= playerHitRadius)
             {
-                // Суперудар — отдельная клавиша E, доступен только с полным зарядом
-                if (IsSuperReady && (Input.GetKeyDown(KeyCode.Alpha3) || Input.GetKeyDown(KeyCode.Keypad3)))
+                // Суперудар — отдельная клавиша, доступен только с полным зарядом
+                if (IsSuperReady && InputBindings.WasPressedThisFrame(InputBindings.GameAction.Super))
                 {
                     HitBallToCourt(true, HitType.Primary, isSuper: true, isServe: false);
                 }
-                else if (Input.GetKeyDown(KeyCode.Alpha1) || Input.GetKeyDown(KeyCode.Keypad1))
+                else if (InputBindings.WasPressedThisFrame(InputBindings.GameAction.HitPrimary))
                 {
                     HitBallToCourt(true, HitType.Primary);
                 }
-                else if (Input.GetKeyDown(KeyCode.Alpha2) || Input.GetKeyDown(KeyCode.Keypad2))
+                else if (InputBindings.WasPressedThisFrame(InputBindings.GameAction.HitAlternate))
                 {
                     HitBallToCourt(true, HitType.Alternate);
                 }

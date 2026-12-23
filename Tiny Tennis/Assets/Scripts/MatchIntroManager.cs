@@ -189,7 +189,7 @@ public class MatchIntroManager : MonoBehaviour
         if (controlsTitleText != null)
             controlsTitleText.text = LanguageManager.Upper(LanguageManager.Get("controls_title"));
         if (controlsBodyText != null)
-            controlsBodyText.text = LanguageManager.Upper(LanguageManager.Get("controls_text"));
+            controlsBodyText.text = LanguageManager.Upper(InputBindings.GetControlsText());
         if (controlsHintText != null)
             controlsHintText.text = LanguageManager.Upper(LanguageManager.Get("intro_hint"));
 
@@ -341,7 +341,7 @@ public class MatchIntroManager : MonoBehaviour
         controlsHintText = CreateText("ControlsHint", controlsPanelRect, font, 18, Muted,
             TextAnchor.MiddleLeft, new Vector2(90f, -258f), new Vector2(1100f, 26f));
         controlsTitleText.text = LanguageManager.Upper(LanguageManager.Get("controls_title"));
-        controlsBodyText.text = LanguageManager.Upper(LanguageManager.Get("controls_text"));
+        controlsBodyText.text = LanguageManager.Upper(InputBindings.GetControlsText());
         controlsHintText.text = LanguageManager.Upper(LanguageManager.Get("intro_hint"));
         controlsPanel.SetActive(false);
 
